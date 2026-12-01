@@ -1,0 +1,27 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gym Log · Dashboard Hevy</title><link rel="stylesheet" href="/style.css"><script defer src="/data.js"></script><script defer src="/app.js"></script><script defer src="/plan.js"></script></head>
+<body><a class="skip" href="#main">Lewati ke konten</a>
+<header><div class="shell top"><a class="brand" href="#ringkasan">Gym Log</a><nav aria-label="Halaman dashboard"><a href="#ringkasan">Ringkasan</a><a href="#program">Program</a><a href="#target">Target 2030</a></nav></div></header>
+<main class="shell" id="main">
+<section id="ringkasan" class="view">
+<div class="intro"><div><h1>Dashboard gym</h1><p id="snapshot"></p><p class="sync" id="synced"></p></div><label>Periode<select id="period"><option value="all">Semua sesi</option><option value="30">30 hari terakhir</option><option value="90">90 hari terakhir</option></select></label></div>
+<section class="cards" aria-label="Ringkasan"><div class="card">Sesi latihan<strong class="metric" id="total"></strong></div><div class="card">Total durasi<strong class="metric" id="duration"></strong></div><div class="card">Jenis gerakan<strong class="metric" id="exercises"></strong></div></section>
+<div class="charts"><section class="card"><h2>Progres beban</h2><label>Gerakan<select id="lift"></select></label><canvas id="chart" role="img"></canvas><p id="chartCaption"></p></section><section class="card"><h2>Sesi per bulan</h2><div class="months" id="months"></div></section></div>
+<section class="card history"><div class="heading"><div><h2>Riwayat latihan</h2><small>Klik sesi untuk melihat set dan repetisi.</small></div><label>Cari sesi atau gerakan<input id="query" type="search" placeholder="Contoh: treadmill"></label></div><div id="history"></div><div class="pager"><button id="prev">Sebelumnya</button><span id="page"></span><button id="next">Berikutnya</button></div></section></section>
+<section id="program" class="view" hidden>
+<div class="intro"><div><h1>V-Taper Hybrid</h1><p>Phase 1 · Fondasi 2–3 tahun</p></div></div>
+<div class="program-rules"><strong>4 sesi gym/minggu</strong><span>Maks. 9 gerakan per sesi</span><span>Target &lt;90 menit</span></div>
+<p class="rule"><strong>Double progression.</strong> Setelah mencapai batas atas repetisi di semua set, naikkan beban 2,5–5 kg minggu depan dan kembali ke batas bawah repetisi.</p>
+<div id="days" class="day-controls" role="group" aria-label="Hari latihan"></div>
+<section id="day" class="card plan-panel" aria-live="polite"></section>
+<details class="card optional"><summary>Latihan opsional di luar 4 hari gym</summary><ul>
+<li>Satu kali per bulan, jadwalkan satu sesi kardio penuh berupa lari 5K. Sesekali ganti dengan renang.</li>
+<li>Combat capacity (boxing, wrestling, judo) dimulai pada Phase 2 setelah latihan konsisten. Shadow boxing atau breakfall solo 15–20 menit bisa menjadi awal.</li>
+<li>Extreme static/dynamic skills (planche, maltese, iron cross, tricking) merupakan lanjutan dari fondasi skill Day 1 dan Day 3. Target dicapai bertahap menuju usia 32–35 tahun.</li>
+</ul></details>
+</section>
+<section id="target" class="view" hidden>
+<div class="intro"><div><h1>Ultimate Physical Goals</h1><p>Strength–Physique Dominant Hybrid Tactical Generalist</p><p class="profile">Prime age 32–35 tahun <span>·</span> Tinggi 177 cm</p></div></div>
+<div class="goal-controls"><label>Kategori<select id="goal-category"><option value="">Semua kategori</option></select></label><label>Cari target<input id="goal-query" type="search" placeholder="Contoh: pull-up"></label></div>
+<div id="goals"></div>
+</section>
+</main></body></html>
