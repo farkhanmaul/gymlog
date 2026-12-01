@@ -1,7 +1,7 @@
 # Gym Log
 
-Dashboard latihan dengan riwayat Hevy, program V-Taper Hybrid, dan target 2030.
+Versi statis berada di `pages/`. GitHub Actions memeriksa JavaScript dan menerbitkan direktori itu lewat GitHub Pages.
 
-Jalankan `node scripts/build.mjs` dari root untuk menghasilkan Worker di `dist/server/index.js`. Perintah build memakai snapshot kosong. Data latihan produksi dimuat dari penyimpanan privat oleh proses sinkronisasi.
+Untuk melihat latihan, simpan [snapshot dari Gym Log privat](https://gym-log-hevy-mx06ry75.gleamingatlas32.chatgpt.site/api/hevy-snapshot) sebagai JSON setelah masuk, lalu impor di dashboard. Program dan target dapat dibuka dari `src/program.txt` dan `src/goals.txt` secara lokal. File impor diproses di browser dan dimuat ulang saat membuka halaman baru.
 
-Worker saat ini mengandalkan autentikasi ChatGPT Sites dan binding `BUCKET`. Untuk hosting eksternal, konfigurasi autentikasi dashboard, otorisasi endpoint sinkronisasi, dan penyimpanan sebelum memublikasikan Worker.
+Situs Pages memuat antarmuka saja. Sinkronisasi Hevy masih menghasilkan snapshot di dashboard privat. Kode Worker lama tetap tersedia di `src/`.

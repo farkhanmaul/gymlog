@@ -1,0 +1,12 @@
+:root{--bg:#f5f4ee;--paper:#fffefa;--ink:#17261e;--line:#d8ded2}
+.hero{position:relative;isolation:isolate;min-height:440px;display:grid;align-items:center;background:linear-gradient(125deg,#e4ebdc,#cad7bc);overflow:hidden;border:1px solid #c8d5bf;border-radius:18px}
+.hero-copy{padding:clamp(24px,6vw,76px);max-width:420px;z-index:1}
+.hero h1{font-size:clamp(3.6rem,10vw,7.6rem);line-height:.88}
+.hero p{margin:22px 0;font-size:1.12rem;color:#304538}
+.hero a{display:inline-block;background:#224b39;color:white;padding:11px 17px;border-radius:7px;font-weight:650}
+#scene{position:absolute;inset:0 0 0 auto;width:64%;height:100%;margin:0;pointer-events:none}
+.import{margin-top:18px;scroll-margin-top:16px}
+.import input{max-width:440px}
+#reference-content details{margin-top:12px; padding:10px 0;border-top:1px solid var(--line)}
+#reference-content pre{white-space:pre-wrap;font:inherit}
+@media(max-width:700px){.hero{min-height:460px;align-items:start}.hero-copy{padding:28px 24px}#scene{inset:auto 0 0;width:100%;height:53%}}
