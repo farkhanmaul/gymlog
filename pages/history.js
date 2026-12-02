@@ -4,14 +4,16 @@ const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits:0 });
 const plural = (count,word) => integer.format(count)+' '+word+(count===1?'':'s');
 const dash='—';
 const columns = [['Set',()=>null],['Reps', s=>Number.isFinite(s[1])?integer.format(s[1]):dash],['Load',s=>Number.isFinite(s[0])?number.format(s[0])+' kg':dash],['Time',s=>Number.isFinite(s[3])?formatTime(s[3]):dash],['Distance',s=>Number.isFinite(s[4])?number.format(s[4])+' m':dash],['Type',s=>({normal:'Working',warmup:'Warm-up',dropset:'Drop set',failure:'Failure'})[s[2]]||dash]];
+let archiveCount=0;
 const formatTime = seconds => Math.floor(seconds/60)+'m '+String(Math.floor(seconds%60)).padStart(2,'0')+'s';
 
 export function mountHistory({ root, getWorkouts, pageSize=8 }){
   const doc=root.ownerDocument;
+  const groupName='workout-archive-'+(++archiveCount);
   if(!doc.getElementById('workout-archive-css')){
     const css=doc.createElement('link');
     css.id='workout-archive-css';css.rel='stylesheet';
-    css.href=new URL('./history.css',import.meta.url);
+    css.href=new URL('./history.css?v=single1',import.meta.url);
     doc.head.append(css);
   }
   const node=(tag,text,className)=>{
@@ -28,6 +30,9 @@ export function mountHistory({ root, getWorkouts, pageSize=8 }){
   const search=node('input');search.id='query';search.type='search';search.placeholder='e.g. squat';search.autocomplete='off';
   label.append(search);header.append(intro,label);
   const list=node('div',null,'archive-list');list.id='history';
+  list.tabIndex=0;
+  list.setAttribute('role','region');
+  list.setAttribute('aria-label','Workout sessions');
   const footer=node('nav',null,'archive-pagination');footer.setAttribute('aria-label','Workout history pages');
   const previous=node('button','← Previous');previous.id='prev';previous.type='button';
   const next=node('button','Next →');next.id='next';next.type='button';
@@ -68,6 +73,7 @@ export function mountHistory({ root, getWorkouts, pageSize=8 }){
 
   function session(workout){
     const details=node('details',null,'archive-session');
+    details.setAttribute('name',groupName);
     const summary=node('summary',null,'archive-row');
     const day=node('time',Number.isFinite(Date.parse(workout.date))?date.format(new Date(workout.date)):'Unknown date','archive-date');
     if(Number.isFinite(Date.parse(workout.date))) day.dateTime=workout.date;
@@ -80,7 +86,12 @@ export function mountHistory({ root, getWorkouts, pageSize=8 }){
     summary.append(day,headline,metrics,chevron);details.append(summary);
     // Build set tables only when opened; the disclosure remains native.
     details.addEventListener('toggle',()=>{
-      if(!details.open||details.querySelector('.archive-detail'))return;
+      if(!details.open)return;
+      // Fallback for older browsers without native grouped details.
+      list.querySelectorAll('details[open]').forEach(other=>{
+        if(other!==details)other.open=false;
+      });
+      if(details.querySelector('.archive-detail'))return;
       const body=node('div',null,'archive-detail');
       if(exercises.length){for(const exercise of exercises)body.append(setTable(exercise));}
       else body.append(node('p','No exercises recorded.','archive-empty-sets'));
@@ -100,6 +111,7 @@ export function mountHistory({ root, getWorkouts, pageSize=8 }){
     page=Math.min(Math.max(page,0),Math.max(count-1,0));
     const rows=filtered.slice(page*pageSize,(page+1)*pageSize).map(session);
     list.replaceChildren(...(rows.length?rows:[node('p',words.length?'No sessions match your search.':'No sessions in this period.','archive-empty')]));
+    list.scrollTop=0;
     pageText.textContent=plural(filtered.length,'session')+(count?' · Page '+(page+1)+' of '+count:'');
     previous.disabled=page<=0;
     next.disabled=page>=count-1;
@@ -111,3 +123,4 @@ export function mountHistory({ root, getWorkouts, pageSize=8 }){
   refresh();
   return {refresh};
 }
+

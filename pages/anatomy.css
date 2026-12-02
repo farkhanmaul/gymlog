@@ -30,3 +30,17 @@
 .anatomy-detail-controls button{font:700 .67rem/1.2 var(--mono,monospace);padding:5px 7px}
 .anatomy-panel .anatomy-emphasis{font-size:.73rem;line-height:1.38;color:#6c4b56;margin:6px 0 0}
 .anatomy-emphasis:empty{display:none}
+
+/* The fallback illustration is artwork; a second, transparent vector layer receives taps. */
+.anatomy-viewport .anatomy-fallback .anatomy-art{pointer-events:none}
+.anatomy-viewport .anatomy-fallback .anatomy-art-region{fill:var(--a-model-fill,#646b77);stroke:var(--a-model-edge,#3b414c);stroke-width:1.25;stroke-linejoin:round}
+.anatomy-viewport .anatomy-fallback .anatomy-hotspots [data-region]{
+  fill:transparent;stroke:transparent;stroke-width:1.3;pointer-events:all;cursor:pointer
+}
+.anatomy-viewport .anatomy-fallback .anatomy-hotspots [data-region]:hover{
+  fill:rgb(170 130 224 / .05);stroke:var(--a-model-highlight,#c6abf0)
+}
+.anatomy-viewport .anatomy-fallback .anatomy-hotspots [data-region][data-active=true]{
+  fill:rgb(170 130 224 / .08);stroke:var(--a-model-highlight,#c6abf0);stroke-width:1.65
+}
+

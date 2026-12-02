@@ -173,7 +173,13 @@ export function mountGoals({root,store,published=null}){
   const method=element('details','goal-method');
   method.append(element('summary','','How overall progress is calculated'),
     element('p','','Equal-weight average of goals with a verified score, capped at 100% per goal. For higher-is-better goals: result ÷ target. For lower-is-better: target ÷ result. Range goals score 100% inside the range and compare to the nearest boundary outside it. Confirmed milestones score either 0% or 100%. Goals without a recorded result are excluded, so this is not the percentage of all goals completed. Hevy scores use the best qualifying set in the published snapshot. Adding new benchmarks changes which goals are averaged, so scores from different sets of goals are not directly comparable.'));
-  root.replaceChildren(header,conditionPanel,profile,overall,status,catalog,method);
+  const body=element('div','goal-body-grid');
+  const overview=element('div','goal-profile-scroll');
+  overview.tabIndex=0;overview.setAttribute('aria-label','Training profile and scoring');
+  overview.append(overall,profile,method);
+  body.append(overview,catalog);
+  results.tabIndex=0;results.setAttribute('aria-label','Goal results');
+  root.replaceChildren(header,conditionPanel,status,body);
   catalog.hidden=overall.hidden=method.hidden=true;
 
   function card({g,best,recorded,current,score}){
@@ -252,17 +258,9 @@ export function mountGoals({root,store,published=null}){
         return list;
       }
       conditionPanel.append(measurementGrid(condition.summary));
-      if(condition.groups?.length){
-        const disclosure=element('details','goal-condition-disclosure');
-        disclosure.append(element('summary','','View full scan'));
-        for(const group of condition.groups){
-          const section=element('section','goal-condition-section');
-          section.append(element('h4','',group.name),measurementGrid(group.rows));
-          disclosure.append(section);
-        }
-        conditionPanel.append(disclosure);
-      }
-      conditionPanel.append(element('p','goal-detail','Source: Evolt scan. Values and classifications are shown as reported and do not change the overall goal score.'));
+      const link=element('a','goal-scan-link','View measurement history →');
+      link.href='#measurements';
+      conditionPanel.append(link);
     }
     const entries=goals.map(g=>{
       const view=g.source?store.series(g.source.exercise,g):null;
@@ -306,7 +304,8 @@ export function mountGoals({root,store,published=null}){
       pageStatus.textContent='Page '+(page+1)+' of '+totalPages;
       prev.disabled=page===0;next.disabled=page+1>=totalPages;
       pagination.hidden=totalPages===1;
-      if(moveFocus){counts.tabIndex=-1;counts.focus({preventScroll:true});counts.scrollIntoView({block:'start'});}
+      results.scrollTop=0;
+      if(moveFocus){counts.tabIndex=-1;counts.focus({preventScroll:true});}
     }
     function reset(){page=0;renderCategory();}
     search.addEventListener('input',reset);categories.addEventListener('change',reset);

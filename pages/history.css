@@ -1,10 +1,17 @@
 /* Session archive: one scan line per session, one real table per exercise. */
-.arcade .workout-archive{padding:0;overflow:hidden}
+.arcade .workout-archive{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ padding:0;overflow:hidden;
+ max-block-size:min(52rem,max(16rem,calc(100vh - 5.75rem)));
+ max-block-size:min(52rem,max(16rem,calc(100dvh - 5.75rem)));
+}
 .archive-heading{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;padding:19px;border-bottom:1px solid var(--line)}
 .archive-heading .arc-section-label{margin:0 0 5px}
 .archive-heading .archive-intro h2{margin:0}.archive-subtitle{margin:5px 0 0;font-size:.91rem}
 .archive-search{flex:0 1 270px}.archive-search input{width:100%}
-.archive-list{padding:0 19px}
+.archive-list{min-block-size:0;overflow:auto;padding:0 19px;scrollbar-gutter:stable}
+.archive-list:focus-visible{outline-offset:-2px}
+.archive-list .archive-session:last-of-type{margin-block-end:2px}
 .arcade .workout-archive .archive-session{padding:0;border:0;border-bottom:1px solid #d4c7b4}
 .archive-row{display:grid;grid-template-columns:100px minmax(0,1fr) minmax(225px,auto) 23px;align-items:center;gap:13px;min-height:64px;padding:9px 0;list-style:none}
 .archive-row::-webkit-details-marker{display:none}
@@ -27,11 +34,12 @@
 .archive-table th,.archive-table td{padding:6px 8px;border-top:1px solid #e8dfcf;white-space:nowrap}
 .archive-table thead th,.archive-table tbody th{color:var(--muted);font-size:.71rem}
 .archive-set-type{font-weight:700}.archive-empty{padding:20px 0;margin:0}.archive-empty-sets{padding:0 10px 9px;font-size:.82rem}
-.archive-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 19px}
+.archive-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 19px;border-top:1px solid var(--line)}
 .archive-pagination button{font:700 .75rem var(--mono,monospace);min-height:38px}
 .archive-count{margin:0;text-align:center}
 .archive-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 @media(max-width:620px){
+ .arcade .workout-archive{max-block-size:min(52rem,max(16rem,calc(100dvh - 4.5rem)))}
  .archive-heading{padding:14px}.archive-list{padding:0 14px}.archive-pagination{padding:12px 14px}
  .archive-search{flex-basis:100%}
  .archive-row{grid-template-columns:minmax(0,1fr) auto 23px;gap:5px 9px;min-height:76px}
@@ -42,3 +50,4 @@
  .archive-pagination button{padding:6px;font-size:.68rem}
  .archive-count{font-size:.65rem}
 }
+

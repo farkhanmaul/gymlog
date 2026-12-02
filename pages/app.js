@@ -28,7 +28,7 @@ function mountArcade(){
   const sheet=document.createElement('link');
   sheet.rel='stylesheet';sheet.href=new URL('./dashboard.css?v=detail1',location.href);document.head.append(sheet);
   const hud=document.createElement('link');
-  hud.rel='stylesheet';hud.href=new URL('./hud.css?v=condition-evolt1',location.href);document.head.append(hud);
+  hud.rel='stylesheet';hud.href=new URL('./hud.css?v=measure1',location.href);document.head.append(hud);
   const favicon=document.createElement('link');
   favicon.rel='icon';favicon.type='image/svg+xml';favicon.href=new URL('./favicon.svg?v=violet1',location.href);document.head.append(favicon);
   main.classList.add('arcade-main','compact-main');
@@ -42,7 +42,7 @@ function mountArcade(){
   brand.className='compact-brand';
   brand.innerHTML='<a href="#progres" aria-label="Gym Log dashboard"><span aria-hidden="true" class="hud-insignia"><svg viewBox="0 0 24 24" focusable="false"><path d="M2 12h3m14 0h3M8 12h8M5 7h3v10H5zM16 7h3v10h-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><b>GYM LOG</b><small>SIMULATION HUD</small></a>';
   header.querySelector('.logo')?.replaceWith(brand);
-  nav.innerHTML='<a href="#progres">Dashboard</a><a class="compact-muscles-link" href="#anatomy">Muscles</a><a href="#log">History</a><a href="#goals">Goals</a>';
+  nav.innerHTML='<a href="#progres">Dashboard</a><a class="compact-muscles-link" href="#anatomy">Muscles</a><a href="#log">History</a><a href="#goals">Goals</a><a href="#measurements" aria-label="Measurements"><span class="scan-nav-wide">Measurements</span><span class="scan-nav-short" aria-hidden="true">Scans</span></a>';
   const source=header.querySelector(':scope > small');
   if(source){source.classList.add('hud-source-tag');source.textContent='DATA / HEVY';}
   const skip=document.createElement('a');
@@ -115,14 +115,19 @@ function mountArcade(){
   goals.id='goals';goals.className='card goal-deck compact-secondary';
   goals.setAttribute('aria-label','Goal details');
   goals.innerHTML='<h2>Goals</h2><p role="status">Loading published goals…</p>';
-  main.append(goals);
+  const measurements=document.createElement('section');
+  measurements.id='measurements';measurements.className='card goal-console compact-secondary';
+  measurements.setAttribute('aria-label','Measurements');
+  measurements.innerHTML='<h2>Measurements</h2><p role="status">Loading scan history…</p>';
+  main.append(goals,measurements);
   const syncView=()=>{
-    const tab={'#goals':'goals','#log':'history','#anatomy':'muscles'}[location.hash]||'dashboard';
+    const tab={'#goals':'goals','#log':'history','#anatomy':'muscles','#measurements':'measurements'}[location.hash]||'dashboard';
     document.body.dataset.gymView=tab;
-    dashboard.hidden=tab==='history'||tab==='goals';
+    dashboard.hidden=!['dashboard','muscles'].includes(tab);
     if(history)history.hidden=tab!=='history';
     goals.hidden=tab!=='goals';
-    const active={dashboard:'#progres',muscles:'#anatomy',history:'#log',goals:'#goals'}[tab];
+    measurements.hidden=tab!=='measurements';
+    const active={dashboard:'#progres',muscles:'#anatomy',history:'#log',goals:'#goals',measurements:'#measurements'}[tab];
     for(const a of nav.querySelectorAll('a')){
       if(a.getAttribute('href')===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
     }
@@ -509,7 +514,7 @@ new ResizeObserver(paintChart).observe(chartWrap);
 $('utama')?.addEventListener('gym-view',e=>{if(e.detail==='dashboard')updateChart();});
 render();
 if($('anatomy')){
-  import('./anatomy.js?v=violet1').then(({mountAnatomy})=>{
+  import('./anatomy.js?v=clear1').then(({mountAnatomy})=>{
     const root=$('anatomy');
     anatomy=mountAnatomy({root,lifts:store.names,onSelect:name=>{
       chooseExercise(name);
@@ -524,12 +529,23 @@ if($('anatomy')){
   });
 }
 if($('log') && document.body.classList.contains('arcade')){
-  import('./history.js').then(({mountHistory})=>{
+  import('./history.js?v=single1').then(({mountHistory})=>{
     archive=mountHistory({root:$('log'),getWorkouts:selectedWorkouts});
   }).catch(()=>{ /* The English session list remains available. */ });
 }
+let measurementsStarted=false;
+function startMeasurements(){
+  if(measurementsStarted||!$('measurements'))return;
+  measurementsStarted=true;
+  const panel=$('measurements');
+  import('./measurements.js?v=1').then(mod=>mod.mountMeasurements(panel)).catch(()=>{
+    panel.querySelector('[role=status]').textContent='Scan history could not load. Refresh to try again.';
+  });
+}
+if(document.body.dataset.gymView==='measurements')startMeasurements();
+$('utama')?.addEventListener('gym-view',e=>{if(e.detail==='measurements')startMeasurements();});
 if($('goals')){
-  const setupGoals=import('./goals.js?v=condition-evolt1').then(async mod=>{
+  const setupGoals=import('./goals.js?v=measure1').then(async mod=>{
     goalApi=mod;
     const data=await mod.loadPublishedGoals();
     return data;

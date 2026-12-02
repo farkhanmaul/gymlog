@@ -77,7 +77,7 @@ const fallbackShapes = {
 };
 
 export function mountAnatomy({root, lifts=[], onSelect}) {
-  const styleUrl=new URL('./anatomy.css?v=muscles-v4',import.meta.url).href;
+  const styleUrl=new URL('./anatomy.css?v=clear1',import.meta.url).href;
   if(![...document.styleSheets].some(s=>s.href===styleUrl) && !Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(l=>l.href===styleUrl)){
     document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:styleUrl}));
   }
@@ -116,16 +116,28 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
     const p=document.createElementNS(svgNS,'path');
     p.setAttribute('d',d);
     if(group){
-      p.dataset.region=group;
-      p.addEventListener('click',()=>choose(group,true));
+      p.setAttribute('class','anatomy-art-region');
     }else p.setAttribute('fill','#64666c');
     return p;
   }
   function drawFallback(){
-    fallback.replaceChildren(
+    const artwork=document.createElementNS(svgNS,'g');
+    artwork.setAttribute('class','anatomy-art');
+    const hotspots=document.createElementNS(svgNS,'g');
+    hotspots.setAttribute('class','anatomy-hotspots');
+    const regions=[...fallbackShapes.shared,...fallbackShapes[view]];
+    artwork.append(
       shape('M86 15 Q99 6 114 15 L119 30 L111 47 L90 47 L81 30Z M78 130 L122 130 L130 156 L100 163 L70 156Z M72 264 L82 265 L90 278 L66 278Z M128 264 L118 265 L110 278 L134 278Z'),
-      ...[...fallbackShapes.shared,...fallbackShapes[view]].map(([group,d])=>shape(d,group))
+      ...regions.map(([group,d])=>shape(d,group))
     );
+    for(const [group,d] of regions){
+      const area=document.createElementNS(svgNS,'path');
+      area.setAttribute('d',d);
+      area.dataset.region=group;
+      area.addEventListener('click',()=>choose(group,true));
+      hotspots.append(area);
+    }
+    fallback.replaceChildren(artwork,hotspots);
   }
   function render(updateChoices=true) {
     const shownDetails=muscleDetailsFor(detailParent[current]??current);
@@ -209,13 +221,12 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
         lats:clay(0x5c5d64),'mid-traps':clay(0x69696e),'upper-traps':clay(0x5b5f68),
         'lower-traps':clay(0x5b6067),erectors:clay(0x676a71),'rear-delts':clay(0x575a62)
       };
-      const hot=clay(0xad76ff,0x762cec,.55),hovered=clay(0xdbc1ff,0x7544cc,.25);
       const skin=clay(0x62646a),shade=clay(0x30343a),hair=clay(0x31353c),shoe=clay(0x292d34);
       const ball=new T.SphereGeometry(1,12,8);
       const wireGeometry=new T.WireframeGeometry(ball);
       const wireNeutral=new T.LineBasicMaterial({color:0xc3c8ce,transparent:true,opacity:.11,depthWrite:false});
-      const wireHot=new T.LineBasicMaterial({color:0xeddaff,transparent:true,opacity:.32,depthWrite:false});
-      const wireHover=new T.LineBasicMaterial({color:0xeaddfa,transparent:true,opacity:.23,depthWrite:false});
+      const wireHot=new T.LineBasicMaterial({color:0xd0a9ff,transparent:true,opacity:.42,depthWrite:false});
+      const wireHover=new T.LineBasicMaterial({color:0xdcc6f5,transparent:true,opacity:.27,depthWrite:false});
       const barrel=new T.CylinderGeometry(1,1,1,12,1);
       const pickable=[];
       const add=(geometry,material,x,y,z,sx,sy,sz,rotation,part,container=body)=>{
@@ -308,7 +319,7 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
         for(const mesh of pickable){
           const part=mesh.userData.part;
           const selected=isSelected(part);
-          mesh.material=selected?hot:part===over?hovered:materials[part];
+          // Raycasting stays on the original mesh; selection only changes its translucent trace.
           mesh.userData.trace.material=selected?wireHot:part===over?wireHover:wireNeutral;
         }
         renderer.render(scene,camera);
@@ -346,4 +357,5 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
   }
   return {setLifts(next){activeLifts=[...next];render();}};
 }
+
 
