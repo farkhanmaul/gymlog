@@ -529,7 +529,7 @@ if($('log') && document.body.classList.contains('arcade')){
   }).catch(()=>{ /* The English session list remains available. */ });
 }
 if($('goals')){
-  const setupGoals=import('./goals.js?v=violet1').then(async mod=>{
+  const setupGoals=import('./goals.js?v=condition-first').then(async mod=>{
     goalApi=mod;
     const data=await mod.loadPublishedGoals();
     return data;

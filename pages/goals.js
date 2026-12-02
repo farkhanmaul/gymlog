@@ -130,6 +130,13 @@ export function mountGoals({root,store,published=null}){
   const title=element('h2','','Goal details'); title.id='goal-console-title';
   headings.append(element('p','goal-eyebrow','04 / TRAINING PROFILE'),title);
   header.append(headings,element('span','goal-private','PUBLIC TARGETS'));
+  const conditionPanel=element('section','goal-condition');
+  const conditionTitle=element('h3','','Current condition');
+  conditionTitle.id='goal-condition-title';
+  conditionPanel.setAttribute('aria-labelledby',conditionTitle.id);
+  conditionPanel.append(element('p','goal-eyebrow','BODY COMPOSITION SNAPSHOT'),conditionTitle);
+  const scanStatus=element('p','goal-condition-date','No body composition scan published.');
+  conditionPanel.append(scanStatus);
   const profile=element('div','goal-profile');
   const overall=element('section','goal-overall');
   const status=element('p','goal-status','Loading training targets…');status.setAttribute('role','status');
@@ -154,7 +161,7 @@ export function mountGoals({root,store,published=null}){
   const method=element('details','goal-method');
   method.append(element('summary','','How overall progress is calculated'),
     element('p','','Equal-weight average of goals with a verified score, capped at 100% per goal. For higher-is-better goals: result ÷ target. For lower-is-better: target ÷ result. Range goals score 100% inside the range and compare to the nearest boundary outside it. Confirmed milestones score either 0% or 100%. Goals without a recorded result are excluded, so this is not the percentage of all goals completed. Hevy scores use the best qualifying set in the published snapshot. Adding new benchmarks changes which goals are averaged, so scores from different sets of goals are not directly comparable.'));
-  root.replaceChildren(header,profile,overall,status,catalog,method);
+  root.replaceChildren(header,conditionPanel,profile,overall,status,catalog,method);
   catalog.hidden=overall.hidden=method.hidden=true;
 
   function card({g,best,recorded,current,score}){
@@ -221,9 +228,7 @@ export function mountGoals({root,store,published=null}){
     }
     profile.hidden=!profile.hasChildNodes();
     if(condition){
-      const panel=element('section','goal-condition');
-      panel.append(element('p','goal-eyebrow','BODY COMPOSITION SNAPSHOT'),
-        element('h3','','Current condition'),element('p','goal-condition-date',condition.date));
+      scanStatus.textContent=condition.date;
       const metrics=element('dl','goal-condition-grid');
       for(const {label,value,detail} of condition.summary){
         const row=element('div');
@@ -231,8 +236,7 @@ export function mountGoals({root,store,published=null}){
         if(detail)row.append(element('small','',detail));
         metrics.append(row);
       }
-      panel.append(metrics,element('p','goal-detail','Measurements shown as reported by the scan. This dated snapshot is separate from the overall progress score.'));
-      profile.after(panel);
+      conditionPanel.append(metrics,element('p','goal-detail','Measurements shown as reported by the scan. This dated snapshot is separate from the overall progress score.'));
     }
     const entries=goals.map(g=>{
       const view=g.source?store.series(g.source.exercise,g):null;
