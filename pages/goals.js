@@ -4,7 +4,7 @@ const metrics=metricField;
 const finite = Number.isFinite;
 const num = new Intl.NumberFormat('en',{maximumFractionDigits:2});
 const clip = n => Math.max(0,Math.min(100,n));
-const fmt = (n,unit) => finite(n) ? num.format(n)+(unit==='%'?'%':unit?' '+unit:'') : 'No measurement';
+const fmt = (n,unit) => finite(n) ? num.format(n)+(unit==='%'?'%':unit&&unit!=='ratio'?' '+unit:'') : '—';
 const trim = (v,n=160) => typeof v==='string' ? v.trim().slice(0,n) : '';
 const element = (tag,cls,value) => {
   const node=document.createElement(tag);
@@ -67,6 +67,63 @@ export function normalizeCondition(scan){
   return {date,summary,groups};
 }
 
+// These are exact measurements, not estimates calculated from other scan fields.
+const scanGoalMetrics=Object.freeze({
+  'body-composition-2030-body-weight':['Total body weight','kg'],
+  'body-composition-2030-body-fat':['Body fat','%'],
+  'body-composition-2030-lean-body-mass':['Lean body mass','kg'],
+  'body-composition-2030-skeletal-muscle-mass':['Skeletal muscle mass','kg'],
+  'body-composition-2030-fat-mass':['Total fat mass','kg'],
+  'body-composition-2030-visceral-fat-area':['Visceral fat area','cm²'],
+  'body-composition-2030-waist-to-hip-ratio':['Waist-to-hip ratio',''],
+  'recovery-long-term-health-body-fat-maintenance':['Body fat','%']
+});
+const missingScanReasons=Object.freeze({
+  'body-composition-2030-ffmi':'No verified height/FFMI',
+  'body-composition-2030-waist':'No waist measurement',
+  'body-composition-2030-waist-to-height-ratio':'No waist/height measurement'
+});
+
+export function latestScanCondition(input){
+  if(input?.version!==1||!Array.isArray(input.metrics)||!Array.isArray(input.scans))return null;
+  const datePattern=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+  const latest=input.scans.filter(s=>typeof s?.date==='string'&&datePattern.test(s.date)&&finite(Date.parse(s.date+'Z'))&&Array.isArray(s.values)&&s.values.length===input.metrics.length)
+    .reduce((a,b)=>!a||b.date>a.date?b:a,null);
+  if(!latest)return null;
+  const readings=input.metrics.flatMap((m,i)=>typeof m?.label==='string'&&typeof m.unit==='string'&&finite(latest.values[i])?
+    [{label:m.label,unit:m.unit,value:latest.values[i]}]:[]);
+  const day=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(Date.parse(latest.date+'Z'));
+  return {date:day+' · '+latest.date.slice(11),readings};
+}
+
+export function scanGoalReading(goal,condition){
+  const match=scanGoalMetrics[goal.id];
+  if(!match||!condition||(goal.unit==='ratio'?'':goal.unit)!==match[1])return null;
+  const [label,unit]=match;
+  const numeric=condition.readings?.find(r=>r.label===label&&r.unit===unit&&finite(r.value)&&r.value>=0);
+  if(numeric)return {value:numeric.value,date:condition.date};
+  const legacy=[...(condition.summary??[]),...(condition.groups??[]).flatMap(g=>g.rows)]
+    .find(row=>row.label===label);
+  const parsed=legacy?.value.match(/^([\d.,]+)\s*(.*)$/);
+  if(parsed&&parsed[2]===unit){
+    const value=Number(parsed[1].replaceAll(',',''));
+    if(finite(value)&&value>=0)return {value,date:condition.date};
+  }
+  return null;
+}
+
+export function goalEvidence(g,store,condition){
+  const scan=scanGoalReading(g,condition);
+  const view=g.source?store.series(g.source.exercise,g):null;
+  const best=view?.bestQualifying,recorded=view?.bestRecorded;
+  const current=scan?.value??g.current??best?.value;
+  // Show the reading, but do not count the same observation twice or infer maintenance.
+  const reference=Boolean(scan&&g.id==='recovery-long-term-health-body-fat-maintenance');
+  const score=reference?{value:null,label:'Maintenance not scored'}:goalProgress(g,current);
+  const kind=finite(score.value)?'scored':recorded||reference?'logged':'missing';
+  return {g,best,recorded,scan,current,score,kind,reference};
+}
+
 export function goalSetQualifies(s,source){
   return qualifies(normalizeSet(s),source);
 }
@@ -125,7 +182,8 @@ export function loadPublishedGoals(){
   });
   return Promise.all([
     fetchJson('./published-goals.json?v=prime').then(normalizeGoals),
-    fetchJson('./current-condition.json?v=nov-2026').then(normalizeCondition).catch(()=>null)
+    fetchJson('./body-scans.json?v=1').then(latestScanCondition).catch(()=>null).then(scan=>scan??
+      fetchJson('./current-condition.json?v=nov-2026').then(normalizeCondition).catch(()=>null))
   ]).then(([doc,condition])=>({...doc,condition:condition??doc.condition}));
 }
 
@@ -135,18 +193,22 @@ export function mountGoals({root,store,published=null}){
     const css=element('link'); css.rel='stylesheet';css.href=cssHref;css.dataset.gymlogGoals='';
     document.head.append(css);
   }
-  root.classList.add('goal-console');
+  if(!document.querySelector('link[data-gymlog-comparison]')){
+    const css=element('link');css.rel='stylesheet';css.href=new URL('./goal-comparison.css?v=1',import.meta.url);css.dataset.gymlogComparison='';
+    document.head.append(css);
+  }
+  root.classList.add('goal-console','goals-inspector');
   root.setAttribute('aria-labelledby','goal-console-title');
   const header=element('header','goal-head');
   const headings=element('div');
-  const title=element('h2','','Goal details'); title.id='goal-console-title';
+  const title=element('h2','','Goals'); title.id='goal-console-title';
   headings.append(element('p','goal-eyebrow','04 / TRAINING PROFILE'),title);
   header.append(headings,element('span','goal-private','PUBLIC TARGETS'));
   const conditionPanel=element('section','goal-condition');
-  const conditionTitle=element('h3','','Current condition');
+  const conditionTitle=element('h3','','Latest vs. target');
   conditionTitle.id='goal-condition-title';
   conditionPanel.setAttribute('aria-labelledby',conditionTitle.id);
-  conditionPanel.append(element('p','goal-eyebrow','BODY COMPOSITION SNAPSHOT'),conditionTitle);
+  conditionPanel.append(element('p','goal-eyebrow','BODY COMPOSITION · 2030'),conditionTitle);
   const scanStatus=element('p','goal-condition-date','No body composition scan published.');
   conditionPanel.append(scanStatus);
   const profile=element('div','goal-profile');
@@ -162,7 +224,11 @@ export function mountGoals({root,store,published=null}){
   categoryLabel.append(element('span','','Category'));
   const categories=element('select');categoryLabel.append(categories);
   const counts=element('p','goal-count');counts.setAttribute('role','status');
-  filter.append(searchLabel,categoryLabel);
+  const dataLabel=element('label'),data=element('select');
+  dataLabel.append(element('span','','Data status'),data);
+  data.append(new Option('Any status',''),new Option('Scored','scored'),
+    new Option('Logged, not scored','logged'),new Option('No result','missing'));
+  filter.append(searchLabel,categoryLabel,dataLabel);
   const results=element('div','goal-results');
   const pagination=element('div','goal-pagination');
   const prev=element('button','','Previous'),next=element('button','','Next');
@@ -172,54 +238,80 @@ export function mountGoals({root,store,published=null}){
   catalog.append(filter,counts,results,pagination);
   const method=element('details','goal-method');
   method.append(element('summary','','How overall progress is calculated'),
-    element('p','','Equal-weight average of goals with a verified score, capped at 100% per goal. For higher-is-better goals: result ÷ target. For lower-is-better: target ÷ result. Range goals score 100% inside the range and compare to the nearest boundary outside it. Confirmed milestones score either 0% or 100%. Goals without a recorded result are excluded, so this is not the percentage of all goals completed. Hevy scores use the best qualifying set in the published snapshot. Adding new benchmarks changes which goals are averaged, so scores from different sets of goals are not directly comparable.'));
+    element('p','','Equal-weight average of goals with a verified score, capped at 100% per goal. For higher-is-better goals: result ÷ target. For lower-is-better: target ÷ result. Range goals score 100% inside the range and compare to the nearest boundary outside it. Confirmed milestones score either 0% or 100%. Goals without a recorded result are excluded, so this is not the percentage of all goals completed. Hevy uses the best qualifying set; Evolt uses the latest published scan. A change in data coverage can change the overall score even when no new training took place.'));
   const body=element('div','goal-body-grid');
   const overview=element('div','goal-profile-scroll');
   overview.tabIndex=0;overview.setAttribute('aria-label','Training profile and scoring');
-  overview.append(overall,profile,method);
+  overview.append(conditionPanel,overall,profile,method);
   body.append(overview,catalog);
   results.tabIndex=0;results.setAttribute('aria-label','Goal results');
-  root.replaceChildren(header,conditionPanel,status,body);
+  results.setAttribute('role','region');
+  const switcher=element('div','goal-view-switch');
+  switcher.setAttribute('role','group');switcher.setAttribute('aria-label','Goals panels');
+  for(const [key,label] of [['comparison','Measurements & profile'],['index','Target index']]){
+    const button=element('button','',label);button.type='button';
+    button.dataset.goalPanel=key;button.setAttribute('aria-pressed',String(key==='comparison'));
+    button.addEventListener('click',()=>{
+      body.dataset.activePanel=key;
+      for(const tab of switcher.children)tab.setAttribute('aria-pressed',String(tab===button));
+    });
+    switcher.append(button);
+  }
+  body.dataset.activePanel='comparison';
+  root.replaceChildren(header,switcher,status,body);
   catalog.hidden=overall.hidden=method.hidden=true;
 
-  function card({g,best,recorded,current,score}){
-    const article=element('article','goal-card');
+  function statusLabel(entry){
+    const {g,scan,score,current,kind,reference}=entry;
+    if(reference)return score.label;
+    if(kind==='logged')return 'No qualifying set';
+    if(kind==='missing')return g.direction==='milestone'?'Not recorded':g.source||scanGoalMetrics[g.id]||missingScanReasons[g.id]?'No measurement':'Target only';
+    if(!scan)return score.label;
+    if(score.value===100)return g.direction==='range'?'In range':'At target';
+    if(g.direction==='range')return current<g.min?'Below range':'Above range';
+    return 'Not at target';
+  }
+  function card(entry){
+    const {g,best,recorded,scan,current,score,kind}=entry;
+    const article=element('article','goal-card');article.dataset.evidence=scan?'scan':kind;
     const intro=element('div','goal-card-head');
-    const badge=element('span','goal-progress-text',score.label);
-    if(score.value===100) badge.classList.add('is-complete');
+    const badge=element('span','goal-progress-text',statusLabel(entry));
+    if(score.value===100)badge.classList.add('is-complete');
     intro.append(element('h4','',g.label),badge);article.append(intro);
-    if(g.direction==='milestone'){
-      article.append(element('p','goal-detail',targetLabel(g)));
-    }else{
-      const result=fmt(current,g.unit);
-      const paired=best&&g.current==null&&(g.source.metric==='load'||g.source.metric==='assistance')&&finite(best.reps);
+    if(g.direction==='milestone')article.append(element('p','goal-detail',targetLabel(g)));
+    else{
+      const usesBest=best&&!scan&&g.current==null;
+      const paired=usesBest&&['load','assistance'].includes(g.source.metric)&&finite(best.reps);
+      const raw=kind==='logged'?recorded:null;
+      const actual=raw?fmt(raw.value,g.unit)+(finite(raw.reps)&&['load','assistance'].includes(g.source?.metric)?' × '+fmt(raw.reps,'reps'):''):
+        fmt(current,g.unit)+(paired?' × '+num.format(best.reps)+' '+(best.reps===1?'rep':'reps'):'');
       const list=element('dl','goal-values goal-values-pair');
-      for(const [label,text] of [[g.source?'Best qualifying':'Recorded result',paired?result+' × '+num.format(best.reps)+' '+(best.reps===1?'rep':'reps'):result],['Target',targetLabel(g)]]){
+      const first=scan?'Latest measurement':raw?'Best logged set':g.source?'Best qualifying set':'Recorded result';
+      for(const [label,text] of [[first,actual],['Target',targetLabel(g)]]){
         const metric=element('div');
         metric.append(element('dt','',label),element('dd','',text));list.append(metric);
       }
       article.append(list);
     }
-    if(score.value==null){
-      const track=element('div','goal-unscored');track.setAttribute('aria-hidden','true');article.append(track);
-    }else{
+    if(finite(score.value)&&!scan){
       const bar=element('progress','goal-track');bar.max=100;bar.value=score.value;
       bar.setAttribute('aria-label',g.label+': '+score.label);article.append(bar);
     }
-    if(recorded&&(!best||recorded.value!==best.value||recorded.reps!==best.reps)){
-      const pairedLoad=['load','assistance'].includes(g.source.metric)&&finite(recorded.reps)?' × '+fmt(recorded.reps,'reps'):'';
-      const units={load:'kg',assistance:'kg',distanceMeters:'m',durationSeconds:'s',reps:'reps'};
-      article.append(element('p','goal-detail','Best logged set: '+fmt(recorded.value,units[g.source.metric])+pairedLoad+
+    if(best&&recorded&&(recorded.value!==best.value||recorded.reps!==best.reps)){
+      const paired=['load','assistance'].includes(g.source.metric)&&finite(recorded.reps)?' × '+fmt(recorded.reps,'reps'):'';
+      article.append(element('p','goal-detail','Best logged set: '+fmt(recorded.value,g.unit)+paired+
         (recorded.recordedQualifies?'':' · Does not qualify')));
     }
-    if(g.notes) article.append(element('p','goal-detail',g.notes));
+    if(scan)article.append(element('p','goal-detail goal-evidence-source','Evolt scan · '+scan.date));
+    else if(missingScanReasons[g.id])article.append(element('p','goal-detail',missingScanReasons[g.id]+'.'));
     if(g.source){
-      const date=best&&finite(Date.parse(best.date))?' · '+dateLabel.format(Date.parse(best.date)):'';
-      const required=finite(g.source.repsAtLeast)?' · at least '+g.source.repsAtLeast+' reps':'';
-      article.append(element('p','goal-detail',best?
-        'Hevy snapshot · '+g.source.exercise+required+date:
-        'No qualifying Hevy set · '+g.source.exercise+required));
+      const date=best?.date??recorded?.date;
+      const time=finite(Date.parse(date))?' · '+dateLabel.format(Date.parse(date)):'';
+      const req=finite(g.source.repsAtLeast)?' · needs '+g.source.repsAtLeast+'+ reps':'';
+      article.append(element('p','goal-detail goal-evidence-source',(best||recorded?'Hevy snapshot':'No matching Hevy measurement')+time+req));
     }
+    if(entry.reference)article.append(element('p','goal-detail','Shown for context; not scored separately from Body fat.'));
+    if(g.notes)article.append(element('p','goal-detail',g.notes));
     return article;
   }
   function show({goals,prime=[],condition=null}){
@@ -245,30 +337,36 @@ export function mountGoals({root,store,published=null}){
       profile.append(core);
     }
     profile.hidden=!profile.hasChildNodes();
+    const entries=goals.map(g=>goalEvidence(g,store,condition));
     if(condition){
-      scanStatus.textContent=condition.date;
-      function measurementGrid(values){
-        const list=element('dl','goal-condition-grid');
-        for(const {label,value,detail} of values){
-          const row=element('div');
-          row.append(element('dt','',label),element('dd','',value));
-          if(detail)row.append(element('small','',detail));
-          list.append(row);
-        }
-        return list;
+      scanStatus.textContent='Evolt · '+condition.date;
+      const table=element('table','goal-comparison');
+      table.setAttribute('aria-label','Latest Evolt measurements versus 2030 goals');
+      const thead=element('thead'),headerRow=element('tr');
+      for(const label of ['Metric','Latest','Target','Status']){
+        const th=element('th','',label);th.scope='col';headerRow.append(th);
       }
-      conditionPanel.append(measurementGrid(condition.summary));
+      thead.append(headerRow);
+      const rows=element('tbody');
+      for(const entry of entries.filter(row=>row.scan&&!row.reference)){
+        const {g,scan,score}=entry;
+        const row=element('tr'),title=element('th','',g.label);
+        title.scope='row';
+        row.append(title,element('td','goal-comparison-value',fmt(scan.value,g.unit)),
+          element('td','goal-comparison-target',targetLabel(g)),element('td',score.value===100?'goal-comparison-met':'',statusLabel(entry)));
+        rows.append(row);
+      }
+      table.append(thead,rows);
+      if(rows.childElementCount)conditionPanel.append(table);
       const link=element('a','goal-scan-link','View measurement history →');
       link.href='#measurements';
       conditionPanel.append(link);
     }
-    const entries=goals.map(g=>{
-      const view=g.source?store.series(g.source.exercise,g):null;
-      const best=view?.bestQualifying;
-      const current=g.current??best?.value;
-      return {g,best,recorded:view?.bestRecorded,current,score:goalProgress(g,current)};
-    });
     const summary=summarizeGoalProgress(entries.map(entry=>entry.score));
+    const outcomeCounts=Object.fromEntries(['scored','logged','missing'].map(kind=>[kind,entries.filter(row=>row.kind===kind).length]));
+    data.options[1].textContent='Scored ('+outcomeCounts.scored+')';
+    data.options[2].textContent='Logged, not scored ('+outcomeCounts.logged+')';
+    data.options[3].textContent='No result ('+outcomeCounts.missing+')';
     const groups=new Map();
     for(const entry of entries){
       const name=entry.g.category;
@@ -291,7 +389,8 @@ export function mountGoals({root,store,published=null}){
     function renderCategory(moveFocus=false){
       const terms=key(search.value).split(' ').filter(Boolean);
       const base=categories.value?groups.get(categories.value)??[]:entries;
-      const matched=base.filter(({g})=>{
+      const matched=base.filter(({g,kind})=>{
+        if(data.value&&data.value!==kind)return false;
         const hay=key([g.label,g.category,targetLabel(g),g.source?.exercise].join(' '));
         return terms.every(term=>hay.includes(term));
       });
@@ -308,7 +407,7 @@ export function mountGoals({root,store,published=null}){
       if(moveFocus){counts.tabIndex=-1;counts.focus({preventScroll:true});}
     }
     function reset(){page=0;renderCategory();}
-    search.addEventListener('input',reset);categories.addEventListener('change',reset);
+    search.addEventListener('input',reset);categories.addEventListener('change',reset);data.addEventListener('change',reset);
     prev.addEventListener('click',()=>{page--;renderCategory(true);});
     next.addEventListener('click',()=>{page++;renderCategory(true);});
     renderCategory();

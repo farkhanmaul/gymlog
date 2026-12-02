@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 const core=readFileSync(new URL('../pages/workout-core.js',import.meta.url));
 const code=readFileSync(new URL('../pages/goals.js',import.meta.url),'utf8').replace('./workout-core.js?v=1','data:text/javascript;base64,'+core.toString('base64'));
-const {goalProgress,bestGoalMeasurement,normalizeGoals,summarizeGoalProgress,goalSetQualifies}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const {goalProgress,bestGoalMeasurement,normalizeGoals,summarizeGoalProgress,goalSetQualifies,latestScanCondition,normalizeCondition,scanGoalReading,goalEvidence}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 test('scores measured increasing, decreasing, range, and milestone goals without a baseline',()=>{
  assert.equal(goalProgress({direction:'increase',target:20},12).value,60);
  assert.equal(goalProgress({direction:'increase',target:20},21).value,100);
@@ -47,4 +47,30 @@ test('distance and duration are measured, and carries require their recorded loa
  assert.equal(bestGoalMeasurement(sample,{exercise:'Bike',metric:'durationSeconds'}).value,2400);
  assert.ok(goalSetQualifies([null,12,'normal'],{exercise:'Push Up',metric:'reps',loadKg:0}));
  assert.equal(goalSetQualifies([null,12,'normal'],{exercise:'Pull Up (Assisted)',metric:'assistance',loadKg:0}),false);
+});
+
+test('links the newest scan to exact Goals only and avoids scoring the same body fat reading twice',()=>{
+ const doc=normalizeGoals(JSON.parse(readFileSync(new URL('../pages/published-goals.json',import.meta.url),'utf8')));
+ const history=JSON.parse(readFileSync(new URL('../pages/body-scans.json',import.meta.url),'utf8'));
+ history.scans.reverse(); // Order of files is not assumed.
+ const latest=latestScanCondition(history);
+ const fallback=normalizeCondition(JSON.parse(readFileSync(new URL('../pages/current-condition.json',import.meta.url),'utf8')));
+ const store={series:()=>null};
+ const all=doc.goals.map(g=>goalEvidence(g,store,latest));
+ const linked=all.filter(e=>e.scan);
+ assert.equal(linked.length,8);
+ assert.equal(linked.filter(e=>e.kind==='scored').length,7);
+ const latestRaw=[...history.scans].sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const read=(label)=>latestRaw.values[history.metrics.findIndex(metric=>metric.label===label)];
+ assert.deepEqual(linked.map(e=>e.current),['Total body weight','Body fat','Lean body mass','Skeletal muscle mass',
+   'Total fat mass','Visceral fat area','Waist-to-hip ratio','Body fat'].map(read));
+ if(latest.date===fallback.date)for(const entry of linked)assert.equal(scanGoalReading(entry.g,fallback)?.value,entry.current);
+ for(const label of ['FFMI','Waist','Waist-to-height ratio','Weighted dip']){
+   const entry=all.find(e=>e.g.label===label);
+   assert.equal(entry.scan,null,label);
+   assert.equal(entry.kind,'missing',label);
+ }
+ const maintenance=all.find(e=>e.g.label==='Body fat maintenance');
+ assert.equal(maintenance.current,read('Body fat'));
+ assert.equal(maintenance.score.value,null);
 });

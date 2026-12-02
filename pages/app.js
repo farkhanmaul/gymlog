@@ -552,7 +552,7 @@ function startMeasurements(){
 if(document.body.dataset.gymView==='measurements')startMeasurements();
 $('utama')?.addEventListener('gym-view',e=>{if(e.detail==='measurements')startMeasurements();});
 if($('goals')){
-  const setupGoals=import('./goals.js?v=measure1').then(async mod=>{
+  const setupGoals=import('./goals.js?v=evolt-linked1').then(async mod=>{
     goalApi=mod;
     const data=await mod.loadPublishedGoals();
     return data;

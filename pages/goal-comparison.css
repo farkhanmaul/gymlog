@@ -1,0 +1,57 @@
+/* Source-aware goal inspector: directly compare the scan and targets before browsing. */
+body.design-workspace #goals.goals-inspector .goal-body-grid{
+  grid-template-columns:minmax(355px,1fr) minmax(0,1.25fr);
+  gap:14px;
+}
+body.design-workspace #goals.goals-inspector .goal-profile-scroll{padding:0 5px 2px 0}
+body.design-workspace #goals.goals-inspector .goal-condition{
+  background:#f8fbfe;border:1px solid #cbdff4;border-radius:6px;padding:10px;margin-bottom:9px;
+}
+body.design-workspace #goals.goals-inspector .goal-condition-date{color:#465c73;font-size:.76rem}
+body.design-workspace #goals.goals-inspector .goal-comparison{
+  width:100%;table-layout:auto;border-collapse:collapse;border-spacing:0;font-size:.78rem;line-height:1.25;
+  margin:5px 0 3px;text-align:left;font-variant-numeric:tabular-nums;
+}
+body.design-workspace #goals.goals-inspector .goal-comparison :is(th,td){
+  border:0;border-bottom:1px solid #dfe8f2;padding:7px 5px;text-align:left;overflow-wrap:anywhere;
+}
+body.design-workspace #goals.goals-inspector .goal-comparison thead th{color:#4d5c6b;font-size:.69rem;background:#eff5fb}
+body.design-workspace #goals.goals-inspector .goal-comparison tbody th{font-weight:650}
+body.design-workspace #goals.goals-inspector .goal-comparison-value{color:#0757b3;font-weight:800;white-space:nowrap}
+body.design-workspace #goals.goals-inspector .goal-comparison-target{color:#33465b;white-space:nowrap}
+body.design-workspace #goals.goals-inspector .goal-comparison-met{color:#185e40;font-weight:800}
+body.design-workspace #goals.goals-inspector .goal-catalog{
+  border:1px solid #dce6ef;border-radius:6px;padding:9px;
+}
+body.design-workspace #goals.goals-inspector .goal-filter{
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.9fr);
+}
+body.design-workspace #goals.goals-inspector .goal-filter label{min-width:0}
+body.design-workspace #goals.goals-inspector .goal-card{padding:9px}
+body.design-workspace #goals.goals-inspector .goal-card-head{min-height:0;gap:6px}
+body.design-workspace #goals.goals-inspector .goal-progress-text{
+  align-self:start;background:#eef4fb;border:1px solid #dbe7f4;border-radius:4px;
+  padding:2px 4px;font-size:.65rem;line-height:1.3;
+}
+body.design-workspace #goals.goals-inspector .goal-card[data-evidence=logged] .goal-progress-text{
+  color:#863815;background:#fff3e9;border-color:#f1d5c3;
+}
+body.design-workspace #goals.goals-inspector .goal-card[data-evidence=missing] .goal-progress-text{color:#4d5c6b;background:#f1f4f7;border-color:#e1e8ef}
+body.design-workspace #goals.goals-inspector .goal-progress-text.is-complete{background:#e8f5ed;color:#185e40;border-color:#cfe9db}
+body.design-workspace #goals.goals-inspector .goal-evidence-source{color:#465c73}
+body.design-workspace #goals.goals-inspector .goal-view-switch{display:none}
+@media(max-width:800px){
+  body.design-workspace #goals.goals-inspector .goal-view-switch{display:flex;gap:5px}
+  body.design-workspace #goals.goals-inspector .goal-view-switch button{flex:1 1 auto;font-weight:750;font-size:.76rem;min-height:34px;padding:4px 7px}
+  body.design-workspace #goals.goals-inspector .goal-view-switch button[aria-pressed=true]{background:#e8f3ff;border-color:#9ec9f4;color:#0757b3}
+  body.design-workspace #goals.goals-inspector .goal-body-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
+  body.design-workspace #goals.goals-inspector .goal-profile-scroll{max-height:none}
+  body.design-workspace #goals.goals-inspector .goal-body-grid[data-active-panel=comparison] .goal-catalog,
+  body.design-workspace #goals.goals-inspector .goal-body-grid[data-active-panel=index] .goal-profile-scroll{display:none}
+}
+@media(max-width:430px){
+  body.design-workspace #goals.goals-inspector .goal-comparison{font-size:.7rem}
+  body.design-workspace #goals.goals-inspector .goal-comparison :is(th,td){padding:6px 3px}
+  body.design-workspace #goals.goals-inspector .goal-filter{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  body.design-workspace #goals.goals-inspector .goal-filter label:first-child{grid-column:span 2}
+}
