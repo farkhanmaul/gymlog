@@ -20,94 +20,126 @@ function isWorkingWeight(set){
 
 function mountArcade(){
   const main=document.querySelector('.frame > main');
-  const mast=main?.querySelector('.mast');
-  const viewport=mast?.querySelector('#scene');
-  if(!viewport || main.classList.contains('arcade-main')) return;
+  const dashboard=main?.querySelector('#ringkasan');
+  if(!dashboard||main.classList.contains('compact-main'))return;
   document.documentElement.lang='en';
-  document.title='Gym Log | Training System';
-  document.body.classList.add('arcade');
-  main.classList.add('arcade-main');
+  document.title='Gym Log | Training Dashboard';
+  document.body.classList.add('arcade','compact-gym');
+  const sheet=document.createElement('link');
+  sheet.rel='stylesheet';sheet.href=new URL('./dashboard.css?v=console1',location.href);document.head.append(sheet);
+  main.classList.add('arcade-main','compact-main');
   main.id='utama';
-  const skip=document.createElement('a');
-  skip.className='skip'; skip.href='#ringkasan'; skip.textContent='Skip to workout data';
-  document.body.prepend(skip);
-  const ui=document.createElement('template');
-  ui.innerHTML=`
-    <div class="arc-copy">
-      <p class="arc-kicker"><span></span> TRAINING SYSTEM <b> / </b> EST. 2026</p>
-      <h1>GYM<br><em>LOG<span>.</span></em></h1>
-      <p class="arc-deck">Track every rep.</p>
-      <p class="arc-blurb">Workout history, strength trends, and personal goals in one dashboard.</p>
-      <a class="arc-start" href="#progres"><span aria-hidden="true">▶</span> VIEW PROGRESS <b aria-hidden="true">↘</b></a>
-    </div>
-    <div class="arc-stage" aria-hidden="true">
-      <div class="arc-stage-top"><span>FIG. 01 / TRAINING CABINET</span><span>● STANDBY</span></div>
-      <svg class="arc-fallback" viewBox="0 0 260 320" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M71 38l34-22h92v103l-10 27 25 45v102l-34 22-27-102z" fill="#a52922"/>
-        <path d="M31 39h150v95l28 55v103H31V190l21-49z" fill="#f5523f" stroke="#271926" stroke-width="3"/>
-        <path d="M44 48h122v36H44z" fill="#fff1c6"/><text x="105" y="71" fill="#231e33" font-family="monospace" font-size="18" text-anchor="middle" font-weight="900">GYM / LOG</text>
-        <path d="M56 95h101v67H56z" fill="#211d31"/><path d="M64 104h85v50H64z" fill="#363250"/>
-        <path d="M74 127h67M78 119v16m8-19v22m44-22v22m8-19v16" stroke="#e2ff70" stroke-width="4"/>
-        <path d="M47 170h127l19 21H39z" fill="#392d44"/><circle cx="153" cy="180" r="5" fill="#e2ff70"/><circle cx="168" cy="180" r="5" fill="#ff634b"/>
-        <path d="M67 183v-16" stroke="#242034" stroke-width="4"/><circle cx="67" cy="165" r="6" fill="#e2ff70"/>
-        <path d="M50 210h140v63H50z" fill="#f9e4b5"/><path d="M60 261l34-39h14l-34 39m17 0 34-39h14l-34 39m17 0 34-39h14l-34 39" fill="#ed523d"/>
-        <path d="M31 292h178l-31 22H55z" fill="#2c2130"/>
-      </svg>
-      <div class="arc-stage-bottom"><span>01 / 03</span><span>TRAINING MODE&nbsp; ■ ■ □</span></div>
-    </div>`;
-  mast.querySelector('.mast-copy').remove();
-  mast.append(ui.content);
-  mast.querySelector('.arc-stage').append(viewport);
+  const mast=main.querySelector('.mast');
+  mast?.remove(); // The dashboard has no landing screen or hero.
   const header=document.querySelector('.frame > .rail');
-  header?.querySelector('.logo')?.replaceChildren(Object.assign(document.createElement('span'),{textContent:'GL'}),document.createTextNode('GYM LOG'));
   const nav=header?.querySelector('nav');
-  const textByLink={'#ringkasan':'Overview','#progres':'Progress','#log':'History'};
-  for(const a of nav?.querySelectorAll('a')??[]) a.textContent=textByLink[a.getAttribute('href')]??a.textContent;
-  if(header?.querySelector('small')) header.querySelector('small').textContent='DATA SOURCE · HEVY';
-  const goalLink=document.createElement('a');
-  goalLink.href='#goals'; goalLink.textContent='Other Goals'; nav?.append(goalLink);
-  const links=[...(nav?.querySelectorAll('a')??[])];
-  const updateNav=()=>{
-    const active=location.hash||'#ringkasan';
-    links.forEach(a=>a.getAttribute('href')===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
+  if(!header||!nav)return;
+  const brand=document.createElement('h1');
+  brand.className='compact-brand';
+  brand.innerHTML='<a href="#progres" aria-label="Gym Log dashboard"><span aria-hidden="true">GL</span> GYM LOG</a>';
+  header.querySelector('.logo')?.replaceWith(brand);
+  nav.innerHTML='<a href="#progres">Dashboard</a><a class="compact-muscles-link" href="#anatomy">Muscles</a><a href="#log">History</a><a href="#goals">Other Goals</a>';
+  const source=header.querySelector('small');
+  if(source)source.textContent='SOURCE / HEVY';
+  const skip=document.createElement('a');
+  skip.className='skip'; skip.href='#utama'; skip.textContent='Skip to dashboard content';
+  document.body.prepend(skip);
+
+  const progress=dashboard.querySelector('#progres');
+  const history=dashboard.querySelector('#log');
+  const side=progress.querySelector('#months')?.closest('section');
+  if(side){
+    side.id='anatomy';
+    side.innerHTML='<h2>Muscle map</h2><p role="status">Loading the muscle map…</p>';
+  }
+  const chartCard=progress.querySelector('.card');
+  chartCard.classList.add('compact-chart');
+  progress.classList.add('compact-grid');
+  chartCard.querySelector('h2').textContent='Exercise progress';
+  const filters=document.createElement('aside');
+  filters.id='exercise-panel'; filters.className='card compact-filters';
+  filters.innerHTML='<div class="compact-filter-head"><h2>Exercises</h2><button type="button" id="close-exercises" aria-label="Close exercise filters">✕</button></div><div id="exercise-mount"></div>';
+  progress.prepend(filters);
+  const tools=document.createElement('div');
+  tools.className='compact-chart-tools';
+  tools.innerHTML='<button type="button" id="open-exercises" aria-controls="exercise-panel" aria-expanded="false">Exercises & filters</button>';
+  chartCard.querySelector('h2').after(tools);
+  const titleBar=document.createElement('div');
+  titleBar.className='compact-chart-heading';
+  chartCard.prepend(titleBar);
+  titleBar.append(chartCard.querySelector('h2'),tools);
+  const closeFilters=(moveFocus=false)=>{
+    progress.classList.remove('filters-open');
+    tools.firstElementChild.setAttribute('aria-expanded','false');
+    if(moveFocus)tools.firstElementChild.focus();
   };
-  window.addEventListener('hashchange',updateNav); updateNav();
-  const headings=[['#ringkasan .intro h2','Workout overview'],['#progres h2','Exercise progress'],['#log h2','Workout history']];
-  for(const [selector,title] of headings){const h=main.querySelector(selector); if(h) h.textContent=title;}
-  const sections=[['#ringkasan .intro h2','01 / SCOREBOARD'],['#progres h2','02 / POWER TRACKER']];
-  for(const [selector,label] of sections){
-    const h=main.querySelector(selector);
-    if(h){const eyebrow=document.createElement('p');eyebrow.className='arc-section-label';eyebrow.textContent=label;h.before(eyebrow);}
+  tools.firstElementChild.addEventListener('click',()=>{
+    if(progress.classList.contains('filters-open')){closeFilters();return;}
+    progress.classList.add('filters-open');
+    tools.firstElementChild.setAttribute('aria-expanded','true');
+    filters.querySelector('input')?.focus();
+  });
+  filters.querySelector('button').addEventListener('click',()=>closeFilters(true));
+  progress.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&progress.classList.contains('filters-open')){e.preventDefault();closeFilters(true);}
+  });
+
+  const overview=document.createElement('div');
+  overview.className='compact-overview';
+  overview.setAttribute('aria-label','Workout overview');
+  for(const [id,label] of [['total','Sessions'],['duration','Training time'],['exercises','Exercises']]){
+    const value=dashboard.querySelector('#'+id);
+    const item=document.createElement('div');
+    const name=document.createElement('span'); name.textContent=label;
+    item.append(name,value); overview.append(item);
   }
-  const goals=document.createElement('section');
-  goals.id='goals'; goals.className='card goal-deck'; goals.setAttribute('aria-label','Other goals');
-  goals.innerHTML='<p class="arc-section-label">04 / GOAL TRACKER</p><h2>Other Goals</h2><p role="status">Loading the remaining goals…</p>';
-  main.append(goals);
-  const bodyMap=main.querySelector('#months')?.closest('section');
-  if(bodyMap){
-    bodyMap.id='anatomy';
-    bodyMap.innerHTML='<p class="arc-section-label">MUSCLE SELECT</p><h2>Muscle map</h2><p role="status">Loading the muscle map…</p>';
-  }
-  const period=main.querySelector('#period');
-  if(period){
-    for(const option of period.options) option.textContent={all:'All sessions',30:'Last 30 days',90:'Last 90 days'}[option.value];
-    const label=period.closest('label');
-    if(label) label.firstChild.textContent='Period';
-  }
-  for(const [id,text] of [['total','Workout sessions'],['duration','Training time'],['exercises','Exercise types']]){
-    const metric=main.querySelector('#'+id);
-    if(metric?.previousSibling?.nodeType===Node.TEXT_NODE) metric.previousSibling.textContent=text;
-  }
-  main.querySelector('.cards')?.setAttribute('aria-label','Workout overview');
-  const history=main.querySelector('#log');
+  const sourceNotes=document.createElement('div');
+  sourceNotes.className='compact-source';
+  sourceNotes.append(dashboard.querySelector('#snapshot'),dashboard.querySelector('#synced'));
+  overview.append(sourceNotes);
+  const period=dashboard.querySelector('#period');
+  period.setAttribute('aria-label','Selected period');
+  period.hidden=true;
+  for(const option of period.options)option.textContent={all:'All sessions',30:'Last 30 days',90:'Last 90 days'}[option.value];
+  overview.append(period);
   if(history){
-    const tip=history.querySelector('.heading small'); if(tip) tip.textContent='Open a session for exercise and set details.';
+    const heading=history.querySelector('h2');if(heading)heading.textContent='Workout history';
     const search=history.querySelector('#query');if(search){search.placeholder='e.g. squat';search.closest('label').firstChild.textContent='Search sessions or exercises';}
+    const tip=history.querySelector('.heading small');if(tip)tip.textContent='Open a session to see the sets.';
     history.querySelector('#prev').textContent='Previous';history.querySelector('#next').textContent='Next';
+    history.classList.add('compact-secondary');
+    main.append(history);
   }
-  const footer=document.createElement('footer');
-  footer.className='arc-footer'; footer.innerHTML='<span>GYM LOG / TRAINING SYSTEM</span><a href="#utama">BACK TO TOP ↑</a>';
-  main.append(footer);
+  dashboard.replaceChildren(overview,progress);
+  const goals=document.createElement('section');
+  goals.id='goals';goals.className='card goal-deck compact-secondary';
+  goals.setAttribute('aria-label','Other goals');
+  goals.innerHTML='<h2>Other Goals</h2><p role="status">Loading published goals…</p>';
+  main.append(goals);
+  const syncView=()=>{
+    const tab={'#goals':'goals','#log':'history','#anatomy':'muscles'}[location.hash]||'dashboard';
+    document.body.dataset.gymView=tab;
+    dashboard.hidden=tab==='history'||tab==='goals';
+    if(history)history.hidden=tab!=='history';
+    goals.hidden=tab!=='goals';
+    const active={dashboard:'#progres',muscles:'#anatomy',history:'#log',goals:'#goals'}[tab];
+    for(const a of nav.querySelectorAll('a')){
+      if(a.getAttribute('href')===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+    }
+    closeFilters();
+    window.scrollTo(0,0);
+    main.dispatchEvent(new CustomEvent('gym-view',{detail:tab}));
+  };
+  nav.addEventListener('click',e=>{
+    const a=e.target.closest('a');if(!a)return;
+    e.preventDefault();
+    if(location.hash!==a.hash)historyPush(a.hash);
+    syncView();
+  });
+  function historyPush(hash){window.history.pushState(null,'',hash);}
+  window.addEventListener('hashchange',syncView);
+  window.addEventListener('popstate',syncView);
+  syncView();
 }
 
 function renderDashboard(workoutData, workoutSyncedAt){
@@ -211,347 +243,230 @@ function element(tag,text,className){
   return el;
 }
 // The public HTML contains the fixed snapshot. Keep UI changes in this script.
-const chartHeading = document.querySelector('#progres h2');
-if(chartHeading && !$('chartPeriod')){
-  // Fixed application markup only. Workout names and values use textContent below.
-  const ui = document.createElement('template');
-  ui.innerHTML = `<div class="chart-controls"><label>Exercise<select id="lift"></select></label><label>Period<select id="chartPeriod"><option value="all">All sessions</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div><div class="chart-modes" role="group" aria-label="Chart metric"><button type="button" id="chartLoad" aria-pressed="true">Load</button><button type="button" id="chartReps" aria-pressed="false">Reps</button><button type="button" id="chartGoal" aria-pressed="false" hidden>Goal</button></div><label id="chartGoalControl" hidden>Target<select id="chartGoalSelect"></select></label><div id="chartGoalSummary" hidden aria-live="polite"></div><canvas id="chart" role="img" aria-describedby="chartCaption chartHint"></canvas><p id="chartCaption" class="chart-note"></p><p id="chartHint" class="chart-note">Tap or drag to explore sessions. Use the arrow keys to move between points.</p><p id="chartSelection" class="chart-selection" aria-live="polite"></p><details id="chartData" class="chart-data"><summary>View session data</summary><table><thead><tr><th scope="col">Date</th><th scope="col" id="chartTableMetric">Top load</th><th scope="col" id="chartTablePaired">Reps at top load</th><th scope="col" id="chartTableFourth">Best set (reps)</th></tr></thead><tbody id="chartRows"></tbody></table></details>`;
+const chartHeading=document.querySelector('#progres .compact-chart h2')??document.querySelector('#progres h2');
+if(chartHeading&&!$('chartPeriod')){
+  const template=document.createElement('template');
+  template.innerHTML=`
+    <div class="chart-controls compact-chart-controls"><label>Exercise<select id="lift"></select></label><label>Period<select id="chartPeriod"><option value="all">All sessions</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div>
+    <h3 id="chartExercise" class="compact-exercise-name"></h3>
+    <label id="chartGoalControl" hidden>Target<select id="chartGoalSelect"></select></label>
+    <div id="chartGoalSummary"></div>
+    <div id="chartLegend" class="compact-legend" aria-label="Chart legend"></div>
+    <div class="compact-plot"><canvas id="chart" tabindex="0" role="img" aria-describedby="chartCaption chartHint"></canvas></div>
+    <p id="chartSelection" class="compact-readout" aria-live="polite"></p>
+    <p id="chartCaption" class="chart-note"></p>
+    <p id="chartHint" class="chart-note compact-chart-hint">Tap a point or use the arrow keys to explore sessions.</p>
+    <details id="chartData" class="chart-data"><summary>Session data</summary>
+    <table><thead><tr><th scope="col">Date</th><th scope="col" id="chartTableLoad">Load</th><th scope="col">Reps</th><th scope="col">Goal</th></tr></thead><tbody id="chartRows"></tbody></table></details>`;
+  // Reuse existing IDs without changing the published workout snapshot.
   $('lift').closest('label').remove();
-  $('chart').remove();
-  $('chartCaption').remove();
-  chartHeading.after(ui.content);
+  $('chart').remove(); $('chartCaption').remove();
+  (chartHeading.closest('.compact-chart-heading')??chartHeading).after(template.content);
 }
-const liftPicker = $('lift');
-const canvas = $('chart');
-const chartCaption = $('chartCaption');
-const chartHint = $('chartHint');
-const chartSelection = $('chartSelection');
-const chartData = $('chartData');
-const chartRows = $('chartRows');
-const chartTableMetric = $('chartTableMetric');
-const chartPeriod = $('chartPeriod');
-const metricButtons={load:$('chartLoad'),reps:$('chartReps'),goal:$('chartGoal')};
-const goalControl=$('chartGoalControl');
-const goalSelect=$('chartGoalSelect');
-const goalSummary=$('chartGoalSummary');
-let chosenGoal=0;
-let lastGoalLift='';
-let goalContext=null;
-goalSelect?.addEventListener('change',()=>{chosenGoal=Number(goalSelect.value);updateChart();});
-const modes=metricButtons.load?.parentElement;
-if(modes) modes.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0';
-let requestedMetric='load';
-let activeMetric='load';
-const chartWrap = element('div');
-chartWrap.style.cssText = 'position:relative;margin-top:14px';
-canvas.before(chartWrap);
-chartWrap.append(canvas);
-canvas.style.cssText = 'display:block;width:100%;height:clamp(210px,26vw,278px);margin:0;touch-action:pan-y';
-canvas.tabIndex = 0;
-canvas.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End');
-const stats = element('dl',null,'arc-weight-stats');
-stats.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0';
-function addStat(label){
-  const tile = element('div');
-  tile.style.cssText = 'background:#eef3eb;border-radius:8px;padding:9px 11px';
-  const title = element('dt',label);
-  title.style.cssText = 'color:#4d6056;font-size:.875rem';
-  const value = element('dd','—');
-  value.style.cssText = 'margin:2px 0 0;color:#194d39;font-size:1.28rem;font-weight:750;font-variant-numeric:tabular-nums';
-  tile.append(title,value);
-  stats.append(tile);
-  return {title,value};
+const liftPicker=$('lift'), canvas=$('chart'), chartWrap=canvas.parentElement;
+const chartPeriod=$('chartPeriod'), goalSelect=$('chartGoalSelect'), goalSummary=$('chartGoalSummary');
+const goalControl=$('chartGoalControl'), chartRows=$('chartRows');
+let points=[],goalContext=null,geometry=null,selection=-1,lastGoalLift='',chosenGoal=0;
+const palette={load:'#a72e24',reps:'#594383',goal:'#181526',grid:'#eee5d6',ink:'#5d556a'};
+const unit=(n,u)=>Number.isFinite(n)?chartNumber.format(n)+' '+u:'—';
+const repsLabel=n=>unit(n,n===1?'rep':'reps');
+function goalMet(value,goal){
+  return Number.isFinite(value)&&(isChartGoalLower(goal)?(goal.strict?value<goal.target:value<=goal.target):value>=goal.target);
 }
-const minimum = addStat('Minimum load');
-const maximum = addStat('Maximum load');
-chartWrap.before(stats);
-const hover = element('div',null,'arc-chart-tooltip');
-hover.hidden = true;
-hover.setAttribute('aria-hidden','true');
-hover.style.cssText = 'position:absolute;top:2px;pointer-events:none;background:#194634;color:#fff;border-radius:7px;padding:7px 10px;font-size:.81rem;line-height:1.35;overflow-wrap:anywhere;max-width:100%;box-shadow:0 4px 14px #18352822';
-chartWrap.append(hover);
-if(!chartSelection) chartCaption.setAttribute('aria-live','polite');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let gsap;
-if(!reducedMotion.matches){
-  const script = element('script');
-  script.src = 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js';
-  script.onload = () => {gsap = window.gsap;};
-  document.head.append(script);
+const goalText=goal=>{
+  if(goal.targetText)return goal.targetText;
+  const refs=goal.source;
+  return (isChartGoalLower(goal)?'≤ ':'≥ ')+(isChartGoalReps(goal)?repsLabel(goal.target):unit(goal.target,'kg'))+
+    (Number.isFinite(refs.repsAtLeast)?' × '+refs.repsAtLeast+'+ reps':'')+
+    (Number.isFinite(refs.loadKg)?' @ '+unit(refs.loadKg,'kg'):'');
+};
+goalSelect?.addEventListener('change',()=>{chosenGoal=+goalSelect.value;updateChart();});
+function pointFor(workout,lift,goal){
+  const done=summarizeChartSets(workout.ex.filter(e=>e.name===lift).flatMap(e=>e.s),/\bassisted\b/i.test(lift));
+  const qualified=goal?chartGoalPoint(workout,lift,goal):null;
+  if(done.kg===null&&done.reps===null)return null;
+  const load=qualified?qualified.kg:done.kg;
+  const reps=qualified?qualified.reps:done.kg===null?done.reps:done.loadReps;
+  return {date:workout.date,load,reps,qualified,unqualified:Boolean(goal&&!qualified)};
 }
-let points = [];
-let selection = -1;
-let geometry;
-let assisted;
-let baseCaption;
-const animation = {progress:1};
-let tween;
-function updateChart(animate = true){
-  const lift = liftPicker.value;
-  assisted = /\bassisted\b/i.test(lift);
-  const sessions=selectedWorkouts().slice().reverse().flatMap(w=>{
-    const setData=summarizeChartSets(w.ex.filter(e=>e.name===lift).flatMap(e=>e.s),assisted);
-    return setData.kg!==null||setData.reps!==null?[{date:w.date,...setData}]:[];
-  });
+function reading(p,assisted){
+  return [Number.isFinite(p.load)?unit(p.load,assisted?'kg assistance':'kg'):null,Number.isFinite(p.reps)?repsLabel(p.reps):null].filter(Boolean).join(' × ')||'—';
+}
+function renderGoalSummary(goal,all,windowPoints,lift){
+  goalSummary.replaceChildren();
+  const qualifying=all.flatMap(p=>p.qualified?[p.qualified]:[]);
+  const best=goal?qualifying.reduce((a,b)=>!a||(isChartGoalLower(goal)?b.value<a.value:b.value>a.value)||
+      (b.value===a.value&&(b.reps??0)>=(a.reps??0))?b:a,null):null;
+  const latest=qualifying.at(-1);
+  const grid=element('dl',null,'compact-metrics');
+  const add=(label,value,sub)=>{
+    const cell=element('div'); cell.append(element('dt',label),element('dd',value));
+    if(sub)cell.append(element('small',sub));grid.append(cell);
+  };
+  const assisted=/\bassisted\b/i.test(lift);
+  if(goal){
+    const explain=q=>q?[
+      goalApi?.goalProgress(goal,q.value).label,
+      chartDateFormat.format(Date.parse(q.date))
+    ].filter(Boolean).join(' · '):'No qualifying set';
+    const result=q=>q?reading({load:q.kg,reps:q.reps},assisted):'—';
+    add('Target',goalText(goal),(goalMet(best?.value,goal)?'Reached':''));
+    add('Best qualifying',result(best),explain(best));
+    add('Latest qualifying',result(latest),explain(latest));
+    goalSummary.append(grid);
+    if(best&&!goalMet(best.value,goal)){
+      const estimate=forecastForGoal(qualifying,goal), gap=Math.abs(goal.target-best.value);
+      const notes=[];
+      if(gap>0) notes.push(unit(gap,isChartGoalReps(goal)?'reps':'kg')+' '+(isChartGoalLower(goal)?'less':'to go')+' from best');
+      notes.push(estimate?'Est. '+estimate.lower+'–'+estimate.upper+' more lift sessions if trend holds':'No reliable session estimate yet');
+      goalSummary.append(element('p',notes.join(' · '),'compact-forecast'));
+    }
+  }else{
+    const loads=windowPoints.map(p=>p.load).filter(Number.isFinite);
+    const reps=windowPoints.map(p=>p.reps).filter(Number.isFinite);
+    add(assisted?'Assistance range':'Load range',loads.length?unit(Math.min(...loads),'kg').replace(' kg','')+'–'+unit(Math.max(...loads),'kg'):'—');
+    add('Reps range',reps.length?Math.min(...reps)+'–'+repsLabel(Math.max(...reps)):'—');
+    add('Latest in period',windowPoints.length?reading(windowPoints.at(-1),assisted):'—');
+    goalSummary.append(grid);
+  }
+}
+function updateChart(){
+  const lift=liftPicker.value;
   const goals=getChartTargets(lift);
   if(lastGoalLift!==lift){chosenGoal=0;lastGoalLift=lift;}
-  if(chosenGoal>=goals.length) chosenGoal=0;
-  const goal=goals[chosenGoal];
+  if(chosenGoal>=goals.length)chosenGoal=0;
+  const goal=goals[chosenGoal]??null;
   if(goalSelect){
-    goalSelect.replaceChildren(...goals.map((g,i)=>new Option(g.targetText?g.label+' · '+g.targetText:g.label,String(i))));
-    goalSelect.value=String(chosenGoal);
+    goalSelect.replaceChildren(...goals.map((g,i)=>new Option(g.label+' · '+goalText(g),i)));
+    goalSelect.value=String(chosenGoal);goalControl.hidden=goals.length<2;
   }
-  const canLoad=sessions.some(s=>s.kg!==null), canReps=sessions.some(s=>s.reps!==null);
-  activeMetric=requestedMetric==='goal'&&goal?'goal':requestedMetric==='reps'?(canReps?'reps':'load'):(canLoad?'load':'reps');
-  const inGoal=activeMetric==='goal';
-  const repsMode=activeMetric==='reps'||(inGoal&&isChartGoalReps(goal));
-  const key=repsMode?'reps':'kg';
-  goalContext=null;
-  if(inGoal){
-    const filterPoints = list=>list.slice().reverse().map(w=>chartGoalPoint(w,lift,goal)).filter(Boolean);
-    points=filterPoints(selectedWorkouts());
-    const all=filterPoints(workouts);
-    const lower=isChartGoalLower(goal);
-    const best=all.reduce((a,b)=>!a||(lower?b.value<a.value:b.value>a.value)||
-      (b.value===a.value&&(b.reps??0)>=(a.reps??0))?b:a,null);
-    goalContext={goal,all,best,latest:all.at(-1)??null,repsMode,lower};
-  }else{
-    points=sessions.filter(s=>s[key]!==null).map(s=>({...s,value:s[key]}));
+  $('chartExercise').textContent=liftPicker.selectedOptions[0]?.textContent||'Select an exercise';
+  const list=workouts.slice().reverse().map(w=>pointFor(w,lift,goal)).filter(Boolean);
+  points=selectedWorkouts().slice().reverse().map(w=>pointFor(w,lift,goal)).filter(Boolean);
+  const hasLoad=points.some(p=>Number.isFinite(p.load)),hasReps=points.some(p=>Number.isFinite(p.reps));
+  goalContext={goal,hasLoad,hasReps,assisted:/\bassisted\b/i.test(lift)};
+  renderGoalSummary(goal,list,points,lift);
+  const legend=$('chartLegend');legend.replaceChildren();
+  for(const [on,key,label] of [
+    [hasLoad,'load',goalContext.assisted?'Assistance · kg':'Load · kg'],
+    [hasReps,'reps','Reps'],
+    [Boolean(goal),'goal','Goal · '+(goal?goalText(goal):'')],
+    [points.some(p=>p.unqualified),'open','Below goal requirements']
+  ]){
+    if(on)legend.append(element('span',label,'compact-key key-'+key));
   }
-  if(goalControl) goalControl.hidden=!inGoal||goals.length<2;
-  geometry=undefined;
-  selection=-1;
-  hover.hidden=true;
-  for(const [metric,button] of Object.entries(metricButtons)){
-    if(!button) continue;
-    button.disabled=metric==='load'?!canLoad:metric==='reps'?!canReps:!goals.length;
-    if(metric==='goal') button.hidden=!goals.length;
-    button.setAttribute('aria-pressed',String(!button.disabled&&metric===activeMetric));
-  }
-  const values=sessions.flatMap(p=>repsMode?p.repSets:p.weights);
-  const label=repsMode?'reps':assisted?'assistance':'load';
-  const suffix=repsMode?' reps':' kg';
-  minimum.title.textContent='Minimum '+label;
-  maximum.title.textContent='Maximum '+label;
-  minimum.value.textContent=values.length?chartNumber.format(Math.min(...values))+suffix:'—';
-  maximum.value.textContent=values.length?chartNumber.format(Math.max(...values))+suffix:'—';
-  stats.hidden=inGoal||!points.length;
-  renderGoalSummary(goalContext);
-  canvas.hidden=!points.length;
-  const measure=inGoal ? goalMeasure(goalContext) : repsMode?'Highest reps in one set':assisted?'Lowest assistance':'Highest load';
-  baseCaption=points.length?measure+' per session · '+points.length+(points.length===1?' session':' sessions')+' · Warm-ups excluded.':inGoal ? 'No qualifying sets in this period. The target and all-time results are shown above.' : 'No working-set load or reps recorded in this period.';
-  if(inGoal&&points.length) baseCaption+=' · Dashed line: '+goalDisplay(goal.target,goalContext)+'.';
-  chartCaption.textContent=baseCaption;
-  canvas.setAttribute('aria-label',(lift?lift+' · ':'')+measure+' over time');
-  if(chartHint) chartHint.hidden=!points.length;
-  if(chartData) chartData.hidden=inGoal?!points.length:!sessions.length;
-  if(chartSelection){
-    chartSelection.textContent='';
-    chartSelection.hidden=!points.length;
-  }
-  if(chartRows&&inGoal){
-    chartTableMetric.textContent=goalContext.repsMode?'Reps':'Load';
-    $('chartTablePaired').textContent=goalContext.repsMode?'Set load':'Set reps';
-    $('chartTableFourth').textContent='Goal status';
-    chartRows.replaceChildren(...points.slice().reverse().map(p=>{
-      const row=element('tr');
-      const cleared=goalMet(p.value,goal,goalContext.lower);
-      row.append(element('td',chartDateFormat.format(Date.parse(p.date))),element('td',goalDisplay(p.value,goalContext)),
-        element('td',goalContext.repsMode?(p.kg===null?'—':chartNumber.format(p.kg)+' kg'):(p.reps===null?'—':chartNumber.format(p.reps)+' reps')),
-        element('td',cleared?'Met':'Not met'));
-      return row;
-    }));
-  } else if(chartRows){
-    $('chartTableFourth').textContent='Best set (reps)';
-    chartTableMetric.textContent=assisted?'Least assistance':'Top load';
-    $('chartTablePaired').textContent=assisted?'Reps at least assistance':'Reps at top load';
-    chartRows.replaceChildren(...sessions.slice().reverse().map(p=>{
-      const row=element('tr');
-      row.append(element('td',chartDateFormat.format(Date.parse(p.date))),
-        element('td',p.kg===null?'—':chartNumber.format(p.kg)+' kg'),
-        element('td',p.loadReps===null?'—':chartNumber.format(p.loadReps)),
-        element('td',p.reps===null?'—':chartNumber.format(p.reps)));
-      return row;
-    }));
-  }
-  tween?.kill();
-  animation.progress=1;
-  if(!points.length) return;
-  if(animate&&gsap&&!reducedMotion.matches){
-    animation.progress=0;
-    tween=gsap.to(animation,{progress:1,duration:.55,ease:'power2.out',onUpdate:paintChart});
-  }
+  const msg=points.length
+    ? points.length+' '+(points.length===1?'session':'sessions')+' · Warm-ups excluded.'+(goal?' Best and latest use all available sessions.'+(points.some(p=>p.unqualified)?' Open markers do not qualify.':''):' Reps are paired to the plotted load when available.')
+    : goal?'Target is set. No matching sets in this period.':'No working sets with load or reps in this period.';
+  $('chartCaption').textContent=msg;
+  $('chartHint').hidden=!points.length;
+  canvas.setAttribute('aria-label',($('chartExercise').textContent||'Exercise')+' · '+[hasLoad?'load':null,hasReps?'reps':null,goal?'goal target':null].filter(Boolean).join(', '));
+  chartWrap.hidden=!points.length;
+  $('chartData').hidden=!points.length;
+  $('chartTableLoad').textContent=goalContext.assisted?'Assistance':'Load';
+  chartRows.replaceChildren(...points.slice().reverse().map(p=>{
+    const row=element('tr'),qualified=p.qualified;
+    const score=qualified?goalApi?.goalProgress(goal,qualified.value).label:null;
+    row.append(element('td',chartDateFormat.format(Date.parse(p.date))),element('td',unit(p.load,'kg')),
+      element('td',repsLabel(p.reps)),element('td',goal?(qualified?(goalMet(qualified.value,goal)?'Reached':score??'Qualified'):'Not qualified'):'—'));
+    return row;
+  }));
+  selection=-1;geometry=null;
+  selectPoint(points.length-1);
   paintChart();
 }
-for(const [metric,button] of Object.entries(metricButtons)){
-  button?.addEventListener('click',()=>{requestedMetric=metric;updateChart();});
-}
-function goalDisplay(value,context){
-  return Number.isFinite(value)?chartNumber.format(value)+(context.repsMode?' reps':' kg'):'—';
-}
-function goalMeasure(context){
-  if(!context) return '';
-  const source=context.goal.source;
-  return (context.repsMode?(context.lower?'Lowest reps':'Highest reps'):context.goal.source.metric==='assistance'?'Lowest assistance':context.lower?'Lowest load':'Highest load') +
-    (Number.isFinite(source.repsAtLeast)?' for '+chartNumber.format(source.repsAtLeast)+'+ reps':'') +
-    (Number.isFinite(source.loadKg)?' at '+chartNumber.format(source.loadKg)+' kg':'');
-}
-function goalMet(value,goal,lower){
-  return Number.isFinite(value)&&(lower?(goal.strict?value<goal.target:value<=goal.target):value>=goal.target);
-}
-function renderGoalSummary(context){
-  if(!goalSummary) return;
-  goalSummary.hidden=!context;
-  goalSummary.replaceChildren();
-  if(!context) return;
-  const {goal,all,best,latest,lower}=context;
-  const reached=goalMet(best?.value,goal,lower);
-  const date=p=>p?chartDateFormat.format(Date.parse(p.date)):'No qualifying set';
-  const description=element('p',goal.label+' · '+(goal.targetText||(lower?'At most ':'At least ')+goalDisplay(goal.target,context)),'chart-note');
-  const setValue=p=>p?goalDisplay(p.value,context)+(context.repsMode||!Number.isFinite(p.reps)?'':' × '+p.reps+' '+(p.reps===1?'rep':'reps')):'—';
-  const pct=p=>p?(goalApi?.goalProgress(goal,p.value).label??''):'';
-  const detail=p=>[pct(p),date(p)].filter(Boolean).join(' · ');
-  description.style.cssText='margin:10px 0 6px;font-weight:700';
-  const coverage=element('p','Best and latest use all available sessions. The chart follows the selected period.','chart-note');
-  coverage.style.cssText='margin:6px 0 3px';
-  const panel=element('dl',null,'arc-weight-stats chart-goal-stats');
-  panel.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px;margin:0';
-  for(const [key,value,sub] of [
-    ['Target',goal.targetText||goalDisplay(goal.target,context),reached?'Achieved at least once':'Goal threshold'],
-    ['Best qualifying',setValue(best),detail(best)],
-    ['Latest qualifying',setValue(latest),detail(latest)],
-  ]){
-    const cell=element('div');cell.style.cssText='padding:8px 10px';
-    const dt=element('dt',key);dt.style.cssText='font-size:.8rem;font-weight:700';
-    const dd=element('dd',value);dd.style.cssText='margin:0;font-weight:800;font-size:1.05rem';
-    const small=element('small',sub);small.style.cssText='display:block;font-size:.72rem';
-    dd.append(small);cell.append(dt,dd);panel.append(cell);
-  }
-  goalSummary.append(description,panel,coverage);
-  if(best&&!reached&&Math.abs(goal.target-best.value)>0)
-    goalSummary.append(element('p',goalDisplay(Math.abs(goal.target-best.value),context)+(lower?' less':' to go')+(Number.isFinite(goal.source.repsAtLeast)?' at '+goal.source.repsAtLeast+'+ reps':'')+' · based on your best qualifying set.','chart-note'));
-  if(typeof forecastForGoal==='function'&&all.length&&!reached){
-    const estimate=forecastForGoal(all,goal);
-    let text='No estimate yet: recent comparable sessions don’t show a steady enough trend.';
-    if(Number.isFinite(estimate?.lower)&&Number.isFinite(estimate?.upper)){
-      const span=estimate.lower===estimate.upper?String(estimate.lower):estimate.lower+'–'+estimate.upper;
-      text='Estimate: ~'+span+' more '+(estimate.upper===1?'session':'sessions')+' on this lift if the recent trend continues.';
-    }
-    goalSummary.append(element('p',text,'chart-note'));
-  }
+function capAxis(n){
+  if(n<=1)return 1;
+  const s=10**Math.floor(Math.log10(n/4));
+  return Math.ceil(n/(4*s))*4*s;
 }
 function paintChart(){
-  if(!points.length) return;
-  const width=canvas.clientWidth, height=canvas.clientHeight;
-  if(!width||!height) return;
-  const dpi=Math.min(window.devicePixelRatio||1,2);
-  const pixels=[Math.round(width*dpi),Math.round(height*dpi)];
-  if(canvas.width!==pixels[0]||canvas.height!==pixels[1]){ canvas.width=pixels[0]; canvas.height=pixels[1]; }
-  const ctx=canvas.getContext('2d');
-  if(!ctx) return;
-  ctx.setTransform(dpi,0,0,dpi,0,0);
-  ctx.clearRect(0,0,width,height);
-  const repsMode=activeMetric==='reps'||goalContext?.repsMode;
-  const peak=Math.max(1,goalContext?.goal.target??0,...points.map(p=>p.value));
-  const step=repsMode?Math.ceil(peak/4):Math.max(.5,Math.ceil(peak/2)/2);
-  const high=step*4;
-  const bottom=height-27, left=42, right=width-10;
-  const first=Date.parse(points[0].date), span=Date.parse(points.at(-1).date)-first;
-  const x=p=>span?left+(Date.parse(p.date)-first)/span*(right-left):(left+right)/2;
-  const y=value=>bottom-value/high*(bottom-38);
-  geometry={width,x};
-  const arcade=document.body.classList.contains('arcade');
-  const color=repsMode?'#5a4989':arcade?'#b33025':'#1e684e';
-  ctx.font='12px system-ui';
-  ctx.fillStyle=arcade?'#55516b':'#4d6056';
-  ctx.strokeStyle=arcade?'#dfd8cd':'#d8e1da';
-  ctx.lineWidth=1;
+  if(!points.length||!goalContext)return;
+  const {width,height}=canvas.getBoundingClientRect();
+  if(width<100||height<80)return;
+  const d=Math.min(2,window.devicePixelRatio||1),w=Math.round(width*d),h=Math.round(height*d);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  const ctx=canvas.getContext('2d'); if(!ctx)return;
+  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,height);
+  const {goal,hasLoad,hasReps}=goalContext;
+  const goalRep=goal&&isChartGoalReps(goal), showLoad=hasLoad||Boolean(goal&&!goalRep), showReps=hasReps||Boolean(goal&&goalRep);
+  const dual=showLoad&&showReps;
+  const maxL=capAxis(Math.max(1,...points.map(p=>p.load??0),goal&&!goalRep?goal.target*1.07:0));
+  const maxR=Math.max(4,4*Math.ceil(Math.max(1,...points.map(p=>p.reps??0),goalRep?goal.target*1.07:0)/4));
+  const left=showLoad?48:38,right=width-(dual?36:12),top=29,bottom=height-28;
+  const dates=points.map(p=>Date.parse(p.date)), start=dates[0],end=dates.at(-1);
+  const x=i=>end>start?left+(dates[i]-start)/(end-start)*(right-left):left+(right-left)/2;
+  const yL=v=>bottom-v/maxL*(bottom-top);
+  const yR=v=>bottom-v/maxR*(bottom-top);
+  geometry={x};
+  ctx.font='11px system-ui';ctx.textBaseline='middle';
   for(let i=0;i<=4;i++){
-    const value=step*i, yy=y(value);
-    ctx.fillText(chartNumber.format(value),1,yy+4);
-    ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();
+    const y=bottom-i*(bottom-top)/4;
+    ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();
+    ctx.fillStyle=showLoad?palette.load:palette.reps;ctx.textAlign='right';
+    ctx.fillText(chartNumber.format(i*(showLoad?maxL:maxR)/4),left-8,y);
+    if(dual){ctx.fillStyle=palette.reps;ctx.textAlign='left';ctx.fillText(chartNumber.format(i*maxR/4),right+7,y);}
   }
-  ctx.fillText(repsMode?'reps':'kg',1,18);
-  ctx.fillText(chartDateFormat.format(first),left,height-5);
-  if(span&&width>235){
-    ctx.textAlign='right';ctx.fillText(chartDateFormat.format(first+span),right,height-5);ctx.textAlign='left';
-  }
-  ctx.save();
-  ctx.beginPath();ctx.rect(0,0,left+(right-left)*animation.progress+6,bottom+5);ctx.clip();
-  if(points.length>1){
-    const gradient=ctx.createLinearGradient(0,38,0,bottom);
-    gradient.addColorStop(0,color+'42');gradient.addColorStop(1,color+'04');
-    ctx.beginPath();ctx.moveTo(x(points[0]),bottom);
-    points.forEach(p=>ctx.lineTo(x(p),y(p.value)));
-    ctx.lineTo(x(points.at(-1)),bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
-  }
-  ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.beginPath();
-  points.forEach((p,i)=>i?ctx.lineTo(x(p),y(p.value)):ctx.moveTo(x(p),y(p.value)));
-  ctx.stroke();
-  ctx.fillStyle=color;
-  for(const p of points){ctx.beginPath();ctx.arc(x(p),y(p.value),3,0,Math.PI*2);ctx.fill();}
-  ctx.restore();
-  // The reference is only drawn against goal-compatible observations.
-  if(goalContext){
-    const yy=y(goalContext.goal.target);
-    ctx.strokeStyle='#5a4989';ctx.lineWidth=1.75;ctx.setLineDash([7,5]);
-    ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.setLineDash([]);
-    const label='TARGET '+goalDisplay(goalContext.goal.target,goalContext);
-    ctx.textAlign='right';ctx.font='bold 10px system-ui';
-    const width=ctx.measureText(label).width;
-    ctx.fillStyle='#fff7e7';ctx.fillRect(right-width-10,yy-17,width+10,15);
-    ctx.fillStyle='#443265';ctx.fillText(label,right-5,yy-6);
-    ctx.textAlign='left';ctx.font='12px system-ui';
+  ctx.fillStyle=showLoad?palette.load:palette.reps;ctx.textAlign='left';ctx.fillText(showLoad?'kg':'reps',left,12);
+  if(dual){ctx.fillStyle=palette.reps;ctx.textAlign='right';ctx.fillText('reps',right,12);}
+  const line=(field,y,color)=>{
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();let started=false;
+    points.forEach((p,i)=>{
+      if(!Number.isFinite(p[field])||p.unqualified){started=false;return;}
+      if(started)ctx.lineTo(x(i),y(p[field]));else ctx.moveTo(x(i),y(p[field]));
+      started=true;
+    });
+    ctx.stroke();
+    points.forEach((p,i)=>{
+      if(!Number.isFinite(p[field]))return;
+      ctx.beginPath();ctx.arc(x(i),y(p[field]),selection===i?4:3,0,Math.PI*2);
+      if(p.unqualified){ctx.fillStyle='#fffaef';ctx.fill();ctx.lineWidth=1.5;ctx.stroke();}
+      else{ctx.fillStyle=color;ctx.fill();}
+    });
+  };
+  if(goal){
+    const y=goalRep?yR(goal.target):yL(goal.target);
+    ctx.strokeStyle=palette.goal;ctx.lineWidth=1.65;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.setLineDash([]);
+    const label=(goalRep?repsLabel(goal.target):unit(goal.target,'kg'))+' goal';
+    ctx.font='bold 10px system-ui';ctx.textAlign='left';
+    const labelY=Math.max(top+7,y-8);
+    ctx.fillStyle='#fffaf0';ctx.fillRect(left+4,labelY-6,ctx.measureText(label).width+7,12);
+    ctx.fillStyle=palette.goal;ctx.fillText(label,left+7,labelY);
+    ctx.font='11px system-ui';
   }
   if(selection>=0){
-    const p=points[selection];
-    ctx.strokeStyle='#625777';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();
-    ctx.moveTo(x(p),34);ctx.lineTo(x(p),bottom);ctx.stroke();ctx.setLineDash([]);
-    ctx.beginPath();ctx.arc(x(p),y(p.value),5,0,Math.PI*2);ctx.fill();
-    hover.style.left=Math.max(0,Math.min(width-hover.offsetWidth,x(p)-hover.offsetWidth/2))+'px';
+    ctx.strokeStyle='#9c8d9c';ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x(selection),top);ctx.lineTo(x(selection),bottom);ctx.stroke();ctx.setLineDash([]);
   }
+  if(hasLoad)line('load',yL,palette.load);
+  if(hasReps)line('reps',yR,palette.reps);
+  ctx.fillStyle=palette.ink;ctx.textAlign=end>start?'left':'center';
+  ctx.fillText(chartDateFormat.format(start),end>start?left:x(0),height-11);
+  if(end>start){ctx.textAlign='right';ctx.fillText(chartDateFormat.format(end),right,height-11);}
 }
-function selectPoint(i,announce=false){
-  if(i===selection&&!announce) return;
+function selectPoint(i){
+  if(i===selection&&i>=0)return;
   selection=i;
-  hover.hidden=i<0;
-  const output=chartSelection||chartCaption;
-  if(i<0){
-    output.textContent=chartSelection?'':baseCaption;
-  }else{
-    const p=points[i];
-    const load=p.kg===null?null:chartNumber.format(p.kg)+(assisted?' kg assistance':' kg')+(p.loadReps===null?'':' × '+chartNumber.format(p.loadReps)+' reps');
-    const detail=goalContext
-      ?[
-        goalDisplay(p.value,goalContext)+(goalContext.repsMode||!Number.isFinite(p.reps)?'':' × '+p.reps+' '+(p.reps===1?'rep':'reps')),
-        goalMet(p.value,goalContext.goal,goalContext.lower)?'Goal met':goalApi?.goalProgress(goalContext.goal,p.value).label??'Not yet met'
-      ].join(' · ')
-      :activeMetric==='reps'?chartNumber.format(p.reps)+' reps (best set)':load;
-    hover.textContent=chartDateFormat.format(Date.parse(p.date))+' · '+detail;
-    if(announce) output.textContent=hover.textContent+' · Session '+(i+1)+' of '+points.length;
-  }
+  const p=points[i],g=goalContext?.goal;
+  const score=p?.qualified&&g?goalApi?.goalProgress(g,p.qualified.value).label:'';
+  $('chartSelection').textContent=p?[chartDateFormat.format(Date.parse(p.date)),reading(p,goalContext.assisted),
+    score||(p.unqualified?'Does not qualify':'')].filter(Boolean).join(' · '):'';
+  $('chartSelection').hidden=!p;
   paintChart();
 }
-function selectPointer(event){
-  if(!points.length || !geometry) return;
-  const position=event.clientX-canvas.getBoundingClientRect().left;
-  const nearest=points.reduce((best,p,i) => Math.abs(geometry.x(p)-position)<Math.abs(geometry.x(points[best])-position) ? i : best,0);
-  selectPoint(nearest,event.pointerType!=='mouse');
+function pickAt(e){
+  if(!geometry||!points.length)return;
+  const x=e.clientX-canvas.getBoundingClientRect().left;
+  const i=points.reduce((best,_,j)=>Math.abs(geometry.x(j)-x)<Math.abs(geometry.x(best)-x)?j:best,0);
+  selectPoint(i);
 }
-canvas.addEventListener('pointermove',selectPointer);
-canvas.addEventListener('pointerdown',selectPointer);
-canvas.addEventListener('pointerleave',event => {if(event.pointerType==='mouse') selectPoint(-1);});
-canvas.addEventListener('blur',() => selectPoint(-1));
-canvas.addEventListener('keydown',event => {
-  if(!points.length || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
-  event.preventDefault();
-  let index = Math.max(0,selection);
-  if(event.key==='ArrowLeft') index=Math.max(0,index-1);
-  if(event.key==='ArrowRight' && selection>=0) index=Math.min(points.length-1,index+1);
-  if(event.key==='Home') index=0;
-  if(event.key==='End') index=points.length-1;
-  selectPoint(index,true);
+canvas.addEventListener('pointerdown',pickAt);
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)pickAt(e);});
+canvas.addEventListener('keydown',e=>{
+  if(!points.length||!['Home','End','ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();
+  selectPoint(e.key==='Home'?0:e.key==='End'?points.length-1:Math.max(0,Math.min(points.length-1,selection+(e.key==='ArrowLeft'?-1:1))));
 });
+
 function setText([kg,reps,type,seconds,meters]){
   const bits = [];
   if(kg != null) bits.push(number.format(kg)+' kg');
@@ -598,8 +513,13 @@ function chooseExercise(name){
   if(!Array.from(liftPicker.options,o=>o.value).includes(name)) return;
   userSelectedLift=true;
   liftPicker.value=name;
-  requestedMetric=targetsForLift(name).length?'goal':requestedMetric==='goal'?'load':requestedMetric;
   liftPicker.dispatchEvent(new Event('change',{bubbles:true}));
+  const trigger=$('open-exercises');
+  if(trigger?.getAttribute('aria-expanded')==='true'){
+    trigger.click();
+    $('chartExercise')?.scrollIntoView({block:'nearest'});
+    $('chart')?.focus({preventScroll:true});
+  }
 }
 const period = $('period');
 period.onchange = () => {
@@ -620,15 +540,16 @@ $('query').oninput = () => {page=0;renderHistory();};
 $('prev').onclick = () => {page--;renderHistory();};
 $('next').onclick = () => {page++;renderHistory();};
 new ResizeObserver(paintChart).observe(chartWrap);
+$('utama')?.addEventListener('gym-view',e=>{if(e.detail==='dashboard')updateChart();});
 render();
 if($('anatomy')){
   import('./anatomy.js?v=muscles-v4').then(({mountAnatomy})=>{
     const root=$('anatomy');
     anatomy=mountAnatomy({root,lifts:anatomyNames(),onSelect:name=>{
       chooseExercise(name);
-      if(matchMedia('(max-width:830px)').matches){
-        if(finder)finder.focus();else liftPicker.focus({preventScroll:true});
-        $('progres').scrollIntoView({block:'start'});
+      if(document.body.dataset.gymView==='muscles'){
+        document.querySelector('.compact-gym .rail nav a[href="#progres"]').click();
+        requestAnimationFrame(()=>{paintChart();$('chart')?.focus({preventScroll:true});});
       }
     }});
   }).catch(()=>{
@@ -648,16 +569,16 @@ if($('goals')){
     return data;
   });
   const setupCatalog=import('./exercise-browser.js?v=integrated');
-  import('./goal-forecast.js?v=integrated').then(mod=>{forecastApi=mod;if(requestedMetric==='goal')updateChart(false);}).catch(()=>{});
+  import('./goal-forecast.js?v=integrated').then(mod=>{forecastApi=mod;updateChart();}).catch(()=>{});
   Promise.all([setupCatalog,setupGoals.catch(()=>null)]).then(([mod,data])=>{
     exerciseCatalog=mod.catalogFrom(workouts,data?.goals??[],g=>
       goalApi?.goalProgress(g,g.current??goalApi?.bestGoalMeasurement(workouts,g.source)?.value).value);
     const controls=$('lift').closest('.chart-controls');
-    const root=element('div');controls.before(root);
+    const root=$('exercise-mount')??element('div');
+    if(!root.isConnected)controls.before(root);
     $('lift').closest('label').hidden=true; controls.classList.add('goal-chart-controls');
     finder=mod.mountExerciseFinder({root,onSelect:chooseExercise});
     if(!userSelectedLift&&!targetsForLift(preferredLift).length&&targetsForLift('Lat Pulldown (Cable)').length) preferredLift='Lat Pulldown (Cable)';
-    if(targetsForLift(preferredLift).length) requestedMetric='goal';
     render();
     if(data) goalApi.mountGoals({root:$('goals'),workouts,published:data,excludeIds:exerciseCatalog.linked});
     else if(goalApi) goalApi.mountGoals({root:$('goals'),workouts});
