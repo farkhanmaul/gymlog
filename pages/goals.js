@@ -1,5 +1,6 @@
+import {createWorkoutStore,metricField,normalizeSet,qualifies} from './workout-core.js?v=1';
 const kinds = ['increase','decrease','range','milestone'];
-const metrics = {load:0,reps:1,assistance:0,durationSeconds:3,distanceMeters:4};
+const metrics=metricField;
 const finite = Number.isFinite;
 const num = new Intl.NumberFormat('en',{maximumFractionDigits:2});
 const clip = n => Math.max(0,Math.min(100,n));
@@ -55,36 +56,14 @@ export function normalizeGoals(input) {
 }
 
 export function goalSetQualifies(s,source){
-  if(!source||!Object.hasOwn(metrics,source.metric)||s[2]==='warmup')return false;
-  if(finite(source.repsAtLeast)&&(!finite(s[1])||s[1]<source.repsAtLeast))return false;
-  if(finite(source.distanceAtLeast)&&(!finite(s[4])||s[4]<source.distanceAtLeast))return false;
-  if(finite(source.loadKg)){
-    const bodyweight=source.loadKg===0&&s[0]==null&&!/assist/i.test(source.exercise+' '+source.metric);
-    if(!bodyweight&&(!finite(s[0])||Math.abs(s[0]-source.loadKg)>.0001))return false;
-  }
-  const value=s[metrics[source.metric]];
-  return finite(value)&&(source.metric==='load'||source.metric==='assistance'?value>=0:value>0);
+  return qualifies(normalizeSet(s),source);
 }
 export function bestGoalMeasurement(workouts,source){
-  if(!source||!Object.hasOwn(metrics,source.metric)) return null;
-  let best=null;
-  for(const w of workouts){
-    for(const e of w.ex??[]){
-      if(e.name!==source.exercise) continue;
-      for(const s of e.s??[]){
-        if(!goalSetQualifies(s,source))continue;
-        const value=s[metrics[source.metric]];
-        const reps=finite(s[1])&&s[1]>0?s[1]:null;
-        const better=best&&(source.metric==='assistance'?value<best.value:value>best.value);
-        const betterTie=best&&value===best.value&&((reps??0)>(best.reps??0)||
-          ((reps??0)===(best.reps??0)&&(w.date??'')>(best.date??'')));
-        if(!best||better||betterTie) best={value,reps,date:w.date};
-      }
-    }
-  }
-  return best;
+  if(!source||!Object.hasOwn(metrics,source.metric))return null;
+  const goal={source,direction:source.metric==='assistance'?'decrease':'increase'};
+  const best=createWorkoutStore({workouts}).series(source.exercise,goal).bestQualifying;
+  return best?{value:best.value,reps:best.reps,date:best.date}:null;
 }
-
 
 export function goalProgress(goal,current){
   if(goal.direction==='milestone'){
@@ -133,7 +112,7 @@ export function loadPublishedGoals(){
     .then(normalizeGoals);
 }
 
-export function mountGoals({root,workouts=[],published=null}){
+export function mountGoals({root,store,published=null}){
   const cssHref=new URL('./goals.css?v=detail1',import.meta.url).href;
   if(!document.querySelector('link[data-gymlog-goals]')){
     const css=element('link'); css.rel='stylesheet';css.href=cssHref;css.dataset.gymlogGoals='';
@@ -173,7 +152,7 @@ export function mountGoals({root,workouts=[],published=null}){
   root.replaceChildren(header,profile,overall,status,catalog,method);
   catalog.hidden=overall.hidden=method.hidden=true;
 
-  function card({g,best,current,score}){
+  function card({g,best,recorded,current,score}){
     const article=element('article','goal-card');
     const intro=element('div','goal-card-head');
     const badge=element('span','goal-progress-text',score.label);
@@ -185,7 +164,7 @@ export function mountGoals({root,workouts=[],published=null}){
       const result=fmt(current,g.unit);
       const paired=best&&g.current==null&&(g.source.metric==='load'||g.source.metric==='assistance')&&finite(best.reps);
       const list=element('dl','goal-values goal-values-pair');
-      for(const [label,text] of [['Best recorded',paired?result+' × '+num.format(best.reps)+' '+(best.reps===1?'rep':'reps'):result],['Target',targetLabel(g)]]){
+      for(const [label,text] of [[g.source?'Best qualifying':'Recorded result',paired?result+' × '+num.format(best.reps)+' '+(best.reps===1?'rep':'reps'):result],['Target',targetLabel(g)]]){
         const metric=element('div');
         metric.append(element('dt','',label),element('dd','',text));list.append(metric);
       }
@@ -196,6 +175,12 @@ export function mountGoals({root,workouts=[],published=null}){
     }else{
       const bar=element('progress','goal-track');bar.max=100;bar.value=score.value;
       bar.setAttribute('aria-label',g.label+': '+score.label);article.append(bar);
+    }
+    if(recorded&&(!best||recorded.value!==best.value||recorded.reps!==best.reps)){
+      const pairedLoad=['load','assistance'].includes(g.source.metric)&&finite(recorded.reps)?' × '+fmt(recorded.reps,'reps'):'';
+      const units={load:'kg',assistance:'kg',distanceMeters:'m',durationSeconds:'s',reps:'reps'};
+      article.append(element('p','goal-detail','Best logged set: '+fmt(recorded.value,units[g.source.metric])+pairedLoad+
+        (recorded.recordedQualifies?'':' · Does not qualify')));
     }
     if(g.notes) article.append(element('p','goal-detail',g.notes));
     if(g.source){
@@ -231,9 +216,10 @@ export function mountGoals({root,workouts=[],published=null}){
     }
     profile.hidden=!profile.hasChildNodes();
     const entries=goals.map(g=>{
-      const best=bestGoalMeasurement(workouts,g.source);
+      const view=g.source?store.series(g.source.exercise,g):null;
+      const best=view?.bestQualifying;
       const current=g.current??best?.value;
-      return {g,best,current,score:goalProgress(g,current)};
+      return {g,best,recorded:view?.bestRecorded,current,score:goalProgress(g,current)};
     });
     const summary=summarizeGoalProgress(entries.map(entry=>entry.score));
     const groups=new Map();

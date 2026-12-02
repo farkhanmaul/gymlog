@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-const code=readFileSync(new URL('../pages/goals.js',import.meta.url),'utf8');
+const core=readFileSync(new URL('../pages/workout-core.js',import.meta.url));
+const code=readFileSync(new URL('../pages/goals.js',import.meta.url),'utf8').replace('./workout-core.js?v=1','data:text/javascript;base64,'+core.toString('base64'));
 const {goalProgress,bestGoalMeasurement,normalizeGoals,summarizeGoalProgress,goalSetQualifies}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 test('scores measured increasing, decreasing, range, and milestone goals without a baseline',()=>{
  assert.equal(goalProgress({direction:'increase',target:20},12).value,60);
@@ -23,7 +24,7 @@ test('scores only recorded results including zero and does not round unmet goals
 });
 test('takes reps from the same best non-warm-up set, not another set',()=>{
  const source={exercise:'Sample Press',metric:'load',repsAtLeast:8};
- const workouts=[{date:'2026-01-01T00:00:00Z',ex:[
+ const workouts=[{date:'2026-01-01T00:00:00Z',title:'Test session',min:1,ex:[
   {name:'Sample Press',s:[[50,6,'normal'],[40,8,'normal'],[40,9,'normal'],[30,16,'normal'],[90,8,'warmup']]},
   {name:'Sample Press (Alternative)',s:[[65,10,'normal']]}]}];
  assert.deepEqual(bestGoalMeasurement(workouts,source),{value:40,reps:9,date:workouts[0].date});
@@ -41,7 +42,7 @@ test('scores the published profile from its corresponding public snapshot',()=>{
 });
 
 test('distance and duration are measured, and carries require their recorded load',()=>{
- const sample=[{date:'2026-01-01',ex:[{name:'Walk',s:[[20,null,'normal',null,40],[10,null,'normal',null,90],[20,null,'warmup',null,90]]},{name:'Bike',s:[[null,null,'normal',2400,10000]]}]}];
+ const sample=[{date:'2026-01-01',title:'Test session',min:1,ex:[{name:'Walk',s:[[20,null,'normal',null,40],[10,null,'normal',null,90],[20,null,'warmup',null,90]]},{name:'Bike',s:[[null,null,'normal',2400,10000]]}]}];
  assert.equal(bestGoalMeasurement(sample,{exercise:'Walk',metric:'distanceMeters',loadKg:20}).value,40);
  assert.equal(bestGoalMeasurement(sample,{exercise:'Bike',metric:'durationSeconds'}).value,2400);
  assert.ok(goalSetQualifies([null,12,'normal'],{exercise:'Push Up',metric:'reps',loadKg:0}));

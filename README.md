@@ -1,13 +1,31 @@
 # Gym Log
 
-An English-language retro arcade dashboard served by GitHub Pages. The overview, Load/Reps chart, interactive muscle map and archive use the existing published Hevy snapshot. The snapshot does not synchronize automatically.
+A static GitHub Pages dashboard. The published Hevy snapshot does not sync automatically.
 
-- Search exercises and filter by goal/data status; goal sorts use all-time best qualifying sets. Targets without matching logs remain searchable.
-- Dashboard opens directly into an exercise console. Search and muscle filters stay alongside the chart on desktop; History and Other Goals are separate views.
-- The combined chart shows load and paired reps on separately labeled scales when both exist, plus a dashed goal line on the appropriate scale. Goal-qualified sets are preferred; other logged sets are hollow markers. Best and latest qualifying results use all sessions. Estimates use only sustained, comparable recent progress.
-- Select a body region (front or back) and an exercise on the muscle map to drive the chart. Region buttons and a 2D diagram are available without WebGL.
-- Published goals load automatically and are read-only. Exercise targets live in Progress; Other Goals lists the remainder. Load-based results show reps from the same best qualifying Hevy set.
-- Prime-age benchmarks cover each logged exercise by its exact name; machine settings, assistance, time and carry distance are not converted into other lifts or pace goals. The scorecard separates core outcomes (ages 32–35) from optional exercise references.
-- Overall progress is the equal-weight average of capped percentages across goals with recorded results; unmeasured goals are excluded.
+## Workout data contract
 
-The Pages workflow runs syntax and model tests before deploying `pages/` on pushes to `main`.
+Use JSON as the source of truth. Workouts contain nested exercise blocks and sets; CSV is better treated as an export format. The original snapshot is a single JSON block in `pages/index.html` (`hevy-data`). Goals are a separate data file, `pages/published-goals.json`. Do not add a second copy of the workout data.
+
+`pages/workout-core.js` validates and converts the legacy payload to version 1 at the boundary. A new importer can supply the same contract directly:
+
+```json
+{
+  "version": 1,
+  "syncedAt": null,
+  "sessions": [{
+    "title": "Example session",
+    "date": "2026-01-01T18:00:00+07:00",
+    "durationMinutes": 50,
+    "exercises": [{
+      "name": "Example lift (Machine)",
+      "sets": [{"kg": 20, "reps": 10, "type": "normal", "seconds": null, "meters": null}]
+    }]
+  }]
+}
+```
+
+- `null` means not recorded; `0 kg` is a valid recorded value. Use numeric fields, explicit units, ISO dates with a timezone, and set types `normal`, `warmup`, `dropset`, or `failure`.
+- Goals join by exact exercise name, not a loose equipment alias. The core selects one recorded set per exercise and session, with all reported measurements from that set. By default higher is better, except assistance or goals explicitly marked lower-is-better. Warm-up sets are excluded from trends and goal scores, but remain in History.
+- Goal qualification runs independently. The graph always plots the recorded result and uses a hollow point when that set does not qualify. A different set in the same session can qualify and still count toward the goal. Rep-only results stay in the summary and table, not on the graph.
+- Dashboard and Goals read the same normalized store. The History component uses a compatibility view of that same data. Overall progress averages only scored goals.
+- Run `node --test scripts/*.test.mjs`. Regressions cover exact goal matching, data coverage, benchmark qualification, and the Hip Abduction case.
