@@ -133,8 +133,8 @@ export function loadPublishedGoals(){
     .then(normalizeGoals);
 }
 
-export function mountGoals({root,workouts=[],published=null,excludeIds=new Set()}){
-  const cssHref=new URL('./goals.css?v=prime',import.meta.url).href;
+export function mountGoals({root,workouts=[],published=null}){
+  const cssHref=new URL('./goals.css?v=detail1',import.meta.url).href;
   if(!document.querySelector('link[data-gymlog-goals]')){
     const css=element('link'); css.rel='stylesheet';css.href=cssHref;css.dataset.gymlogGoals='';
     document.head.append(css);
@@ -143,24 +143,35 @@ export function mountGoals({root,workouts=[],published=null,excludeIds=new Set()
   root.setAttribute('aria-labelledby','goal-console-title');
   const header=element('header','goal-head');
   const headings=element('div');
-  const title=element('h2','','Other Goals'); title.id='goal-console-title';
-  headings.append(element('p','goal-eyebrow','04 / GOAL TERMINAL'),title);
+  const title=element('h2','','Goal details'); title.id='goal-console-title';
+  headings.append(element('p','goal-eyebrow','04 / TRAINING PROFILE'),title);
   header.append(headings,element('span','goal-private','PUBLIC TARGETS'));
   const profile=element('div','goal-profile');
   const overall=element('section','goal-overall');
   const status=element('p','goal-status','Loading training targets…');status.setAttribute('role','status');
+  const catalog=element('section','goal-catalog');
+  catalog.append(element('p','goal-eyebrow','TARGET INDEX'),element('h3','','All goals'));
   const filter=element('div','goal-filter');
+  const searchLabel=element('label'),search=element('input');
+  search.type='search';search.placeholder='e.g. squat, 5K, mobility';
+  searchLabel.append(element('span','','Find a goal'),search);
   const categoryLabel=element('label');
-  categoryLabel.append(element('span','','Goal category'));
+  categoryLabel.append(element('span','','Category'));
   const categories=element('select');categoryLabel.append(categories);
   const counts=element('p','goal-count');counts.setAttribute('role','status');
-  filter.append(categoryLabel,counts);
+  filter.append(searchLabel,categoryLabel);
   const results=element('div','goal-results');
+  const pagination=element('div','goal-pagination');
+  const prev=element('button','','Previous'),next=element('button','','Next');
+  prev.type=next.type='button';
+  const pageStatus=element('span','','');
+  pagination.append(prev,pageStatus,next);
+  catalog.append(filter,counts,results,pagination);
   const method=element('details','goal-method');
   method.append(element('summary','','How overall progress is calculated'),
     element('p','','Equal-weight average of goals with a verified score, capped at 100% per goal. For higher-is-better goals: result ÷ target. For lower-is-better: target ÷ result. Range goals score 100% inside the range and compare to the nearest boundary outside it. Confirmed milestones score either 0% or 100%. Goals without a recorded result are excluded, so this is not the percentage of all goals completed. Hevy scores use the best qualifying set in the published snapshot. Adding new benchmarks changes which goals are averaged, so scores from different sets of goals are not directly comparable.'));
-  root.replaceChildren(header,profile,overall,status,filter,results,method);
-  filter.hidden=overall.hidden=method.hidden=true;
+  root.replaceChildren(header,profile,overall,status,catalog,method);
+  catalog.hidden=overall.hidden=method.hidden=true;
 
   function card({g,best,current,score}){
     const article=element('article','goal-card');
@@ -196,19 +207,26 @@ export function mountGoals({root,workouts=[],published=null,excludeIds=new Set()
     }
     return article;
   }
-  function show({profile:bio,goals,prime=[]}){
-    if(bio.title) profile.append(element('h3','',bio.title));
-    if(bio.horizon) profile.append(element('p','goal-horizon',bio.horizon));
-    if(bio.description) profile.append(element('p','',bio.description));
+  function show({goals,prime=[]}){
+    const hero=element('div','goal-profile-main');
+    hero.append(element('p','goal-eyebrow','ULTIMATE PHYSICAL GOALS'),
+      element('h3','','Strength–Physique Dominant Hybrid Tactical Generalist'),
+      element('p','','Build a strong, muscular physique first: a thick chest, broad back and shoulders, a strong neck, and proportional arms and legs. Keep that build capable of strict pull-ups, running, swimming, carrying heavy loads, and moving freely.'));
+    const pillars=element('dl','goal-pillars');
+    for(const [label,value] of [['Prime-age target','32–35 years'],['Body composition horizon','2030'],['Training emphasis','Strength & physique first']]){
+      const term=element('div');term.append(element('dt','',label),element('dd','',value));pillars.append(term);
+    }
+    const support=element('p','goal-detail','Running, swimming, and loaded carries support all-round capacity; mobility and recovery keep it sustainable. Calisthenics, gymnastics, parkour, and combat sports are skill tracks, not reasons to chase every target at once.');
+    hero.append(pillars,support); profile.append(hero);
     if(prime.length){
       const core=element('section','goal-prime');
-      core.append(element('h3','','Prime-age scorecard · Ages 32–35'));
+      core.append(element('p','goal-eyebrow','10 CORE OUTCOMES'),element('h3','','Prime-age scorecard'));
       const list=element('ul','goal-prime-list');
       for(const id of prime){
         const g=goals.find(goal=>goal.id===id);if(!g)continue;
         const row=element('li');row.append(element('strong','',g.label),element('span','',targetLabel(g)));list.append(row);
       }
-      core.append(list,element('p','goal-detail','Core outcomes, not 115 simultaneous priorities. Exercise benchmarks are reference targets for your exact setup. Skills and conditioning can peak in different blocks.'));
+      core.append(list,element('p','goal-detail','Use the scorecard to pick priorities for each training block. Exercise benchmarks are references for the exact setup, not requirements to chase all at once.'));
       profile.append(core);
     }
     profile.hidden=!profile.hasChildNodes();
@@ -218,9 +236,8 @@ export function mountGoals({root,workouts=[],published=null,excludeIds=new Set()
       return {g,best,current,score:goalProgress(g,current)};
     });
     const summary=summarizeGoalProgress(entries.map(entry=>entry.score));
-    const remaining=entries.filter(entry=>!excludeIds.has(entry.g.id));
     const groups=new Map();
-    for(const entry of remaining){
+    for(const entry of entries){
       const name=entry.g.category;
       if(!groups.has(name)) groups.set(name,[]);
       groups.get(name).push(entry);
@@ -230,23 +247,38 @@ export function mountGoals({root,workouts=[],published=null,excludeIds=new Set()
     const head=element('div','goal-overall-head');
     head.append(element('h3','','Overall progress'),element('strong','goal-overall-value',label));
     overall.append(head,element('p','goal-overall-count',summary.count+' of '+entries.length+' goals scored · Unmeasured goals excluded'));
-    if(excludeIds.size){
-      const link=element('a','', 'View exercise targets in Progress'); link.href='#progres'; overall.append(link);
-    }
     if(summary.count){
       const bar=element('progress','goal-track');bar.max=100;bar.value=summary.value;bar.setAttribute('aria-label','Overall progress: '+label);overall.append(bar);
     }
-    categories.replaceChildren(...[...groups].map(([name,list])=>new Option(name+' ('+list.length+')',name)));
-    function renderCategory(){
-      const resultsInCategory=groups.get(categories.value)??[];
-      counts.textContent='Showing '+resultsInCategory.length+' of '+remaining.length+' other goals';
-      const section=element('section','goal-group');
-      section.append(element('h3','',categories.value));
+    categories.replaceChildren(new Option('All categories ('+entries.length+')',''),
+      ...[...groups].map(([name,list])=>new Option(name+' ('+list.length+')',name)));
+    const perPage=12;
+    let page=0;
+    const key=text=>String(text??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    function renderCategory(moveFocus=false){
+      const terms=key(search.value).split(' ').filter(Boolean);
+      const base=categories.value?groups.get(categories.value)??[]:entries;
+      const matched=base.filter(({g})=>{
+        const hay=key([g.label,g.category,targetLabel(g),g.source?.exercise].join(' '));
+        return terms.every(term=>hay.includes(term));
+      });
+      const totalPages=Math.max(1,Math.ceil(matched.length/perPage));
+      page=Math.min(page,totalPages-1);
+      counts.textContent=matched.length+' of '+entries.length+' goals';
       const grid=element('div','goal-grid');
-      grid.append(...resultsInCategory.map(card));section.append(grid);results.replaceChildren(section);
+      grid.append(...matched.slice(page*perPage,(page+1)*perPage).map(card));
+      results.replaceChildren(matched.length?grid:element('p','goal-empty','No matching goals. Try another search or category.'));
+      pageStatus.textContent='Page '+(page+1)+' of '+totalPages;
+      prev.disabled=page===0;next.disabled=page+1>=totalPages;
+      pagination.hidden=totalPages===1;
+      if(moveFocus){counts.tabIndex=-1;counts.focus({preventScroll:true});counts.scrollIntoView({block:'start'});}
     }
-    categories.addEventListener('change',renderCategory);renderCategory();
-    filter.hidden=overall.hidden=method.hidden=false;status.hidden=true;
+    function reset(){page=0;renderCategory();}
+    search.addEventListener('input',reset);categories.addEventListener('change',reset);
+    prev.addEventListener('click',()=>{page--;renderCategory(true);});
+    next.addEventListener('click',()=>{page++;renderCategory(true);});
+    renderCategory();
+    catalog.hidden=overall.hidden=method.hidden=false;status.hidden=true;
   }
   (published ? Promise.resolve(published) : loadPublishedGoals())
     .then(show)

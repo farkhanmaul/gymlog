@@ -51,9 +51,9 @@ export function mountExerciseFinder({root,onSelect}){
   style.rel='stylesheet'; style.href=new URL('./exercise-browser.css',import.meta.url);
   document.head.append(style);
   root.classList.add('exercise-finder');
-  root.innerHTML=`<div class="finder-head"><label>Find an exercise<input type="search" placeholder="e.g. lat pulldown" autocomplete="off"></label><label>Sort<select aria-label="Sort"><option value="recent">Recently trained</option><option value="closest">Closest to goal</option><option value="furthest">Furthest from goal</option><option value="az">Name A–Z</option></select></label></div><div class="finder-filters"><label>Target<select aria-label="Target"><option value="">Any target status</option><option value="with">Has goal</option><option value="without">No goal</option></select></label><label>Workout data<select aria-label="Workout data"><option value="">Any data status</option><option value="with">Has data</option><option value="without">No data</option></select></label></div><p class="finder-count" aria-live="polite"></p><ul class="finder-list" aria-label="Matching exercises"></ul><p class="finder-selected"></p>`;
+  root.innerHTML=`<div class="finder-head"><label>Find an exercise<input type="search" placeholder="e.g. lat pulldown" autocomplete="off"></label><label>Sort<select aria-label="Sort"><option value="recent">Recently trained</option><option value="closest">Closest to goal</option><option value="furthest">Furthest from goal</option><option value="az">Name A–Z</option></select></label></div><div class="finder-filters"><label>Workout data<select aria-label="Workout data"><option value="">Any data status</option><option value="with">Has data</option><option value="without">No data</option></select></label></div><p class="finder-count" aria-live="polite"></p><ul class="finder-list" aria-label="Matching exercises"></ul><p class="finder-selected"></p>`;
   const search=root.querySelector('input');
-  const [sort,goal,data]=root.querySelectorAll('select');
+  const [sort,data]=root.querySelectorAll('select');
   const list=root.querySelector('ul');
   const count=root.querySelector('.finder-count');
   const shown=root.querySelector('.finder-selected');
@@ -62,8 +62,8 @@ export function mountExerciseFinder({root,onSelect}){
     const node=document.createElement('span');node.className=className;node.textContent=text;return node;
   };
   function render(){
-    results=filterCatalog(entries,{query:search.value,sort:sort.value,goal:goal.value,data:data.value});
-    count.textContent=results.length+' '+(results.length===1?'exercise':'exercises')+' · Data status uses the selected period';
+    results=filterCatalog(entries,{query:search.value,sort:sort.value,data:data.value});
+    count.textContent=results.length+' '+(results.length===1?'exercise':'exercises');
     list.replaceChildren();
     for(const e of results){
       const row=document.createElement('li'),b=document.createElement('button');
@@ -88,7 +88,7 @@ export function mountExerciseFinder({root,onSelect}){
     shown.textContent=label?'Charting: '+label:'Select an exercise to chart';
   }
   search.addEventListener('input',render);
-  for(const field of [sort,goal,data])field.addEventListener('change',render);
+  for(const field of [sort,data])field.addEventListener('change',render);
   search.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&results.length){e.preventDefault();onSelect(results[0].name);}
     if(e.key==='ArrowDown'&&results.length){e.preventDefault();list.querySelector('button')?.focus();}

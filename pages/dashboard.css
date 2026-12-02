@@ -41,8 +41,8 @@ body.compact-gym{--console-gap:12px}
 .compact-legend{display:flex;gap:3px 11px;flex-wrap:wrap;margin:8px 0 2px;font-size:.72rem;color:var(--muted)}
 .compact-key{display:inline-flex;align-items:center;gap:4px}
 .compact-key::before{content:'';display:inline-block;width:14px;height:0;border-top:2px solid}
-.key-load::before{color:#a72e24}.key-reps::before{color:#594383}
-.key-goal::before{border-top-style:dashed;color:#181526}
+.key-load::before{color:#a72e24}
+.key-goal::before{border-top-style:dashed;color:#4c621e}
 .key-open::before{width:6px;height:6px;border:1px solid #5d556a;border-radius:50%}
 .compact-plot{height:clamp(205px,37dvh,470px);width:100%}
 .compact-gym .compact-plot canvas{display:block;width:100%;height:100%;margin:0;touch-action:pan-y}
@@ -117,3 +117,5 @@ body.compact-gym{--console-gap:12px}
  .compact-plot{height:clamp(148px,calc(30dvh - 15px),190px)}
  .compact-gym .compact-chart #chartCaption{font-size:.67rem}
 }
+
+.compact-gym .compact-chart-controls[hidden], .compact-gym .compact-legend[hidden]{display:none!important}

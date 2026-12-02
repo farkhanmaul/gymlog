@@ -51,3 +51,29 @@
 .goal-prime-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;padding:0;margin:0;list-style:none}
 .goal-prime-list li{display:flex;flex-direction:column;background:#f4e9d6;padding:5px 7px;font-size:.78rem}
 .goal-prime-list span{color:var(--muted)}
+
+.goal-console .goal-profile{padding:0;border:1px solid var(--line,#30283e);background:#fffaf0;box-shadow:3px 3px var(--line,#30283e);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.goal-console .goal-profile-main{padding:clamp(14px,2.6vw,30px);background:repeating-linear-gradient(0deg,#f9ebcf,#f9ebcf 5px,#f8e9cc 5px,#f8e9cc 6px);border-right:1px solid var(--line,#30283e)}
+.goal-console .goal-profile-main h3{font-size:clamp(1.65rem,3.45vw,3rem);line-height:1.03;max-width:17ch;letter-spacing:-.055em}
+.goal-console .goal-profile-main>p:not(.goal-eyebrow){max-width:48ch}
+.goal-console .goal-pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr));gap:7px;margin:16px 0}
+.goal-console .goal-pillars div{padding:7px;background:#fffaf0;border:1px solid #bca893}
+.goal-console .goal-pillars dt{font:750 .64rem/1.25 var(--mono,monospace);text-transform:uppercase;color:#783e48}
+.goal-console .goal-pillars dd{margin:4px 0 0;font-weight:800;font-size:.88rem;line-height:1.2}
+.goal-console .goal-prime{margin:0;padding:clamp(14px,2.4vw,27px);border:0}
+.goal-console .goal-prime h3{margin:0 0 9px}
+.goal-console .goal-prime-list{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 9px;gap:5px}
+.goal-console .goal-prime-list li{border-left:2px solid #899d49}
+.goal-console .goal-catalog{border-top:2px solid var(--line,#30283e);padding-top:12px}
+.goal-console .goal-catalog>h3{font-size:1.35rem;margin:0}
+.goal-console .goal-filter{margin:7px 0}
+.goal-console .goal-filter input,.goal-console .goal-filter select{width:100%;box-sizing:border-box}
+.goal-console .goal-filter label{flex:1 1 180px}
+.goal-console .goal-count{margin:0 0 9px;scroll-margin-top:80px}
+.goal-console .goal-pagination{display:flex;align-items:center;justify-content:center;gap:12px;padding-top:14px;font-size:.8rem}
+.goal-console .goal-pagination[hidden]{display:none}
+@media(max-width:760px){
+  .goal-console .goal-profile{grid-template-columns:minmax(0,1fr)}
+  .goal-console .goal-profile-main{border-right:0;border-bottom:1px solid var(--line,#30283e)}
+}
+@media(max-width:400px){.goal-console .goal-private{display:none}}
