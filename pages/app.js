@@ -18,7 +18,65 @@ function isWorkingWeight(set){
   return Number.isFinite(set[0]) && set[2] !== 'warmup';
 }
 
+function mountArcade(){
+  const main=document.querySelector('.frame > main');
+  const mast=main?.querySelector('.mast');
+  const viewport=mast?.querySelector('#scene');
+  if(!viewport || main.classList.contains('arcade-main')) return;
+  document.body.classList.add('arcade');
+  main.classList.add('arcade-main');
+  main.id='utama';
+  const skip=document.createElement('a');
+  skip.className='skip'; skip.href='#ringkasan'; skip.textContent='Lewati ke data latihan';
+  document.body.prepend(skip);
+  const ui=document.createElement('template');
+  ui.innerHTML=`
+    <div class="arc-copy">
+      <p class="arc-kicker"><span></span> TRAINING SYSTEM <b> / </b> EST. 2026</p>
+      <h1>GYM<br><em>LOG<span>.</span></em></h1>
+      <p class="arc-deck">Catat rep. Lihat progres.</p>
+      <p class="arc-blurb">Riwayat latihan dan progres beban dari Hevy, dalam satu dashboard.</p>
+      <a class="arc-start" href="#progres"><span aria-hidden="true">▶</span> LIHAT PROGRES <b aria-hidden="true">↘</b></a>
+    </div>
+    <div class="arc-stage" aria-hidden="true">
+      <div class="arc-stage-top"><span>FIG. 01 / TRAINING CABINET</span><span>● STANDBY</span></div>
+      <svg class="arc-fallback" viewBox="0 0 260 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M71 38l34-22h92v103l-10 27 25 45v102l-34 22-27-102z" fill="#a52922"/>
+        <path d="M31 39h150v95l28 55v103H31V190l21-49z" fill="#f5523f" stroke="#271926" stroke-width="3"/>
+        <path d="M44 48h122v36H44z" fill="#fff1c6"/><text x="105" y="71" fill="#231e33" font-family="monospace" font-size="18" text-anchor="middle" font-weight="900">GYM / LOG</text>
+        <path d="M56 95h101v67H56z" fill="#211d31"/><path d="M64 104h85v50H64z" fill="#363250"/>
+        <path d="M74 127h67M78 119v16m8-19v22m44-22v22m8-19v16" stroke="#e2ff70" stroke-width="4"/>
+        <path d="M47 170h127l19 21H39z" fill="#392d44"/><circle cx="153" cy="180" r="5" fill="#e2ff70"/><circle cx="168" cy="180" r="5" fill="#ff634b"/>
+        <path d="M67 183v-16" stroke="#242034" stroke-width="4"/><circle cx="67" cy="165" r="6" fill="#e2ff70"/>
+        <path d="M50 210h140v63H50z" fill="#f9e4b5"/><path d="M60 261l34-39h14l-34 39m17 0 34-39h14l-34 39m17 0 34-39h14l-34 39" fill="#ed523d"/>
+        <path d="M31 292h178l-31 22H55z" fill="#2c2130"/>
+      </svg>
+      <div class="arc-stage-bottom"><span>01 / 03</span><span>TRAINING MODE&nbsp; ■ ■ □</span></div>
+    </div>`;
+  mast.querySelector('.mast-copy').remove();
+  mast.append(ui.content);
+  mast.querySelector('.arc-stage').append(viewport);
+  const header=document.querySelector('.frame > .rail');
+  header?.querySelector('.logo')?.replaceChildren(Object.assign(document.createElement('span'),{textContent:'GL'}),document.createTextNode('GYM LOG'));
+  const nav=header?.querySelector('nav');
+  const links=[...(nav?.querySelectorAll('a')??[])];
+  const updateNav=()=>{
+    const active=location.hash||'#ringkasan';
+    links.forEach(a=>a.getAttribute('href')===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
+  };
+  window.addEventListener('hashchange',updateNav); updateNav();
+  const sections=[['#ringkasan .intro h2','01 / SCOREBOARD'],['#progres h2','02 / POWER TRACKER'],['#log h2','03 / SESSION ARCHIVE']];
+  for(const [selector,label] of sections){
+    const h=main.querySelector(selector);
+    if(h){const eyebrow=document.createElement('p');eyebrow.className='arc-section-label';eyebrow.textContent=label;h.before(eyebrow);}
+  }
+  const footer=document.createElement('footer');
+  footer.className='arc-footer'; footer.innerHTML='<span>GYM LOG / TRAINING SYSTEM</span><a href="#utama">KEMBALI KE ATAS ↑</a>';
+  main.append(footer);
+}
+
 function renderDashboard(workoutData, workoutSyncedAt){
+mountArcade();
 const $ = id => document.getElementById(id);
 const workouts = [...workoutData].sort((a,b) => Date.parse(b.date) - Date.parse(a.date));
 const dateFormat = new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeZone:'Asia/Jakarta'});
@@ -75,7 +133,7 @@ chartWrap.append(canvas);
 canvas.style.cssText = 'display:block;width:100%;height:clamp(210px,26vw,278px);margin:0;touch-action:pan-y';
 canvas.tabIndex = 0;
 canvas.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End');
-const stats = element('dl');
+const stats = element('dl',null,'arc-weight-stats');
 stats.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0';
 function addStat(label){
   const tile = element('div');
@@ -91,7 +149,7 @@ function addStat(label){
 const minimum = addStat('Beban minimum');
 const maximum = addStat('Beban maksimum');
 chartWrap.before(stats);
-const hover = element('div');
+const hover = element('div',null,'arc-chart-tooltip');
 hover.hidden = true;
 hover.setAttribute('aria-hidden','true');
 hover.style.cssText = 'position:absolute;top:12px;pointer-events:none;background:#194634;color:#fff;border-radius:7px;padding:7px 10px;font-size:.81rem;white-space:nowrap;max-width:100%;box-shadow:0 4px 14px #18352822';
@@ -179,8 +237,8 @@ function paintChart(){
   const y = kg => bottom-kg/high*(bottom-18);
   geometry = {width,x};
   ctx.font = '12px system-ui';
-  ctx.fillStyle = '#4d6056';
-  ctx.strokeStyle = '#d8e1da';
+  ctx.fillStyle = document.body.classList.contains('arcade') ? '#55516b' : '#4d6056';
+  ctx.strokeStyle = document.body.classList.contains('arcade') ? '#dfd8cd' : '#d8e1da';
   ctx.lineWidth = 1;
   for(let i=0;i<=4;i++){
     const kg = high*i/4;
@@ -198,18 +256,18 @@ function paintChart(){
   ctx.beginPath();ctx.rect(0,0,left+(right-left)*animation.progress+6,bottom+5);ctx.clip();
   if(points.length>1){
     const gradient = ctx.createLinearGradient(0,18,0,bottom);
-    gradient.addColorStop(0,'#3c896342');
-    gradient.addColorStop(1,'#3c896303');
+    gradient.addColorStop(0,document.body.classList.contains('arcade') ? '#d6443545' : '#3c896342');
+    gradient.addColorStop(1,document.body.classList.contains('arcade') ? '#d6443503' : '#3c896303');
     ctx.beginPath();
     ctx.moveTo(x(points[0]),bottom);
     points.forEach(p => ctx.lineTo(x(p),y(p.kg)));
     ctx.lineTo(x(points.at(-1)),bottom);ctx.closePath();
     ctx.fillStyle=gradient;ctx.fill();
   }
-  ctx.strokeStyle='#1e684e';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.beginPath();
+  ctx.strokeStyle=document.body.classList.contains('arcade') ? '#b33025' : '#1e684e';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.beginPath();
   points.forEach((p,i) => i ? ctx.lineTo(x(p),y(p.kg)) : ctx.moveTo(x(p),y(p.kg)));
   ctx.stroke();
-  ctx.fillStyle='#1e684e';
+  ctx.fillStyle=document.body.classList.contains('arcade') ? '#b33025' : '#1e684e';
   for(const p of points){ctx.beginPath();ctx.arc(x(p),y(p.kg),3,0,Math.PI*2);ctx.fill();}
   ctx.restore();
   if(selection>=0){
