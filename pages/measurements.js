@@ -58,79 +58,129 @@ export async function mountMeasurements(root){
     });
     series=normalizeSeries({version:1,metrics,scans:[{date,values}]});
   }
-  const {metrics,scans}=series;
+  if(!document.querySelector('link[data-scan-theme]')){
+    const css=el('link');css.rel='stylesheet';css.dataset.scanTheme='';
+    css.href=new URL('./measurements.css?v=2',import.meta.url).href;document.head.append(css);
+  }
+  const { metrics, scans }=series;
   const first=scans[0],last=scans.at(-1);
-  const stats=el('dl',null,'scan-stats');
-  const chart=svgNode('svg',{role:'img',class:'scan-plot'});
-  const readout=el('p',null,'scan-readout');readout.setAttribute('aria-live','polite');
-  const chartPane=el('section',null,'scan-chart-pane');
-  const scanPanel=el('section',null,'scan-record');
-  const header=el('header',null,'goal-head scan-heading');
-  const heading=el('div');heading.append(el('p','05 / BODY COMPOSITION','goal-eyebrow'),el('h2','Measurements'));
-  header.append(heading,el('span',scans.length+(scans.length===1?' Evolt scan':' Evolt scans'),'scan-count'));
+  const stats=el('dl',null,'ms-stats');
+  const chart=svgNode('svg',{role:'group',class:'ms-plot','aria-describedby':'ms-instructions'});
+  const readout=el('p',null,'ms-readout');readout.setAttribute('aria-live','polite');
+  const pane=el('section',null,'ms-chart-pane');
+  const panel=el('section',null,'ms-detail');
+  const header=el('header',null,'ms-heading');
+  const heading=el('div');
+  heading.append(el('p','05 / BODY COMPOSITION','ms-kicker'),el('h2','Measurements'));
+  header.append(heading,el('span',scans.length+(scans.length===1?' Evolt scan':' Evolt scans'),'ms-count'));
+  const controls=el('div',null,'ms-controls');
   const metricLabel=el('label','Chart metric'),metricInput=el('select');
   metricInput.append(...metrics.map((m,i)=>new Option(m.label,i)));metricLabel.append(metricInput);
   const scanLabel=el('label','Scan date'),scanInput=el('select');
   scanInput.append(...scans.map((s,i)=>new Option(writtenDate(s),i)).reverse());scanLabel.append(scanInput);
   scanInput.value=String(scans.length-1);
-  const details=el('details',null,'scan-data'); details.append(el('summary','View all measurements'));
-  const print=el('p',scans.length>1?'Each point is a dated Evolt scan; no data is estimated between scans. Change is shown as recorded, not as a goal score.':'Only one scan is published. A trend needs at least two dates.','goal-detail');
-  chartPane.append(metricLabel,stats,chart,readout,print);
-  const side=el('div',null,'scan-side');
-  side.append(scanLabel,scanPanel,details);
-  const split=el('div',null,'scan-layout');split.append(chartPane,side);
+  controls.append(metricLabel,scanLabel);
+  const prompt=el('p',scans.length>1?'Choose a scan: click a numbered dot or date below. Keyboard: Tab to the chart, use arrow keys to move between scans.':'Only one scan is published. A trend needs at least two dates.','ms-instruction');
+  prompt.id='ms-instructions';
+  const dates=el('div',null,'ms-dates');
+  dates.setAttribute('role','group');dates.setAttribute('aria-label','Select a scan by date');
+  const dateButtons=scans.map((s,index)=>{
+    const b=el('button',axisDate.format(stamp(s)),'ms-date');b.type='button';b.setAttribute('aria-label','Scan '+(index+1)+': '+writtenDate(s));
+    b.addEventListener('click',()=>select(index));dates.append(b);return b;
+  });
+  pane.append(controls,stats,prompt,chart,dates,readout,
+    el('p','Dots are spaced by scan order, not by elapsed time. No readings are estimated between scans.','ms-footnote'));
+  const split=el('div',null,'ms-layout');split.append(pane,panel);
   root.replaceChildren(header,split);
+  root.classList.add('ms-view');
   const deltaLabel=(v,u)=> (v>0?'+':v<0?'−':'')+format(Math.abs(v),u==='%'?'pp':u);
+  const groupFor=label=>{
+    if(/^(left|right|torso).+lean mass$/i.test(label))return 'Segmental lean mass';
+    if(/^(left|right|torso).+fat mass$/i.test(label))return 'Segmental fat mass';
+    if(/wellness|bio age|metabolic rate|energy expenditure/i.test(label))return 'Wellness & energy';
+    if(/protein|mineral|body water|fluid/i.test(label))return 'Water & nutrients';
+    if(/visceral|subcutaneous|waist.to.hip ratio/i.test(label))return 'Fat distribution';
+    return 'Body composition';
+  };
+  const groups=['Body composition','Fat distribution','Segmental lean mass','Segmental fat mass','Water & nutrients','Wellness & energy'];
+  function renderRecord(s){
+    const rows=new Map(groups.map(group=>[group,[]]));
+    metrics.forEach((metric,i)=>rows.get(groupFor(metric.label)).push([metric,i]));
+    const groupGrid=el('div',null,'ms-scan-groups');
+    for(const [label,entries] of rows){
+      if(!entries.length)continue;
+      const group=el('section',null,'ms-group');
+      const list=el('dl',null,'ms-values');
+      for(const [metric,i] of entries){
+        const box=el('div',null,'ms-reading');
+        const desc=el('dd',null,'ms-reading-value');
+        desc.append(el('strong',format(s.values[i],metric.unit)));
+        const note=s.notes?.[i]??metric.detail;
+        if(note)desc.append(el('small',note));
+        box.append(el('dt',metric.label),desc);list.append(box);
+      }
+      group.append(el('h4',label),list);groupGrid.append(group);
+    }
+    const recordHeader=el('div',null,'ms-record-header');
+    recordHeader.append(el('h3','Scan details'),el('span',writtenDate(s),'ms-record-date'));
+    panel.replaceChildren(recordHeader,groupGrid);
+  }
+  function select(i,focusMarker=false){
+    if(i<0||i>=scans.length)return;
+    scanInput.value=String(i);draw();
+    if(focusMarker) chart.querySelector('[data-scan-index="'+i+'"]')?.focus({preventScroll:true});
+  }
   function draw(){
+    const focused=chart.contains(document.activeElement)?document.activeElement.getAttribute('data-scan-index'):null;
     const index=+metricInput.value,m=metrics[index],selected=+scanInput.value,s=scans[selected],v=s.values[index];
     const values=scans.map(row=>row.values[index]),floor=Math.min(...values),ceiling=Math.max(...values);
     const pad=Math.max((ceiling-floor)*.16,Math.abs(floor)*.002,.001);
-    const top=18,bottom=191,left=49;
-    const width=Math.max(280,Math.round(chart.getBoundingClientRect().width||600)),right=width-17;
-    const elapsed=+stamp(last)-+stamp(first);
-    const x=point=>elapsed?left+(+stamp(point)-+stamp(first))/elapsed*(right-left):(right+left)/2;
+    const top=29,bottom=161,left=47;
+    const width=Math.max(226,Math.round(chart.getBoundingClientRect().width||420)),right=width-23;
+    const height=190;
+    const x=point=>scans.length>1?left+scans.indexOf(point)/(scans.length-1)*(right-left):(right+left)/2;
     const y=n=>bottom-(n-floor+pad)/(ceiling-floor+2*pad)*(bottom-top);
-    chart.setAttribute('viewBox','0 0 '+width+' 220');
-    chart.setAttribute('aria-label',m.label+' across '+scans.length+' scans');
+    chart.setAttribute('viewBox','0 0 '+width+' '+height);
+    chart.setAttribute('aria-label',m.label+' timeline, '+scans.length+' selectable scans');
     chart.replaceChildren();
     const axisDigits=ceiling-floor<.4?2:ceiling-floor<3?1:0;
     const axisNumber=new Intl.NumberFormat('en-GB',{maximumFractionDigits:axisDigits});
     for(let i=0;i<5;i++){
       const n=ceiling+pad-i*(ceiling-floor+2*pad)/4,yy=y(n);
-      chart.append(svgNode('line',{x1:left,x2:right,y1:yy,y2:yy,class:'scan-gridline'}),
-        svgNode('text',{x:left-7,y:yy+4,'text-anchor':'end',class:'scan-axis'},axisNumber.format(n)));
+      chart.append(svgNode('line',{x1:left,x2:right,y1:yy,y2:yy,class:'ms-gridline','aria-hidden':'true'}),
+        svgNode('text',{x:left-7,y:yy+4,'text-anchor':'end',class:'ms-axis','aria-hidden':'true'},axisNumber.format(n)));
     }
-    chart.append(svgNode('text',{x:scans.length>1?left:x(last),y:211,class:'scan-axis','text-anchor':scans.length>1?'start':'middle'},axisDate.format(stamp(first))));
-    if(scans.length>1)chart.append(svgNode('text',{x:right,y:211,class:'scan-axis','text-anchor':'end'},axisDate.format(stamp(last))));
-    if(scans.length>1)chart.append(svgNode('polyline',{points:scans.map((point,i)=>x(point)+','+y(values[i])).join(' '),class:'scan-signal'}));
-    chart.append(svgNode('line',{x1:x(s),x2:x(s),y1:top,y2:bottom,class:'scan-cursor'}));
+    chart.append(svgNode('text',{x:scans.length>1?left:x(last),y:181,class:'ms-axis','text-anchor':scans.length>1?'start':'middle','aria-hidden':'true'},axisDate.format(stamp(first))));
+    if(scans.length>1)chart.append(svgNode('text',{x:right,y:181,class:'ms-axis','text-anchor':'end','aria-hidden':'true'},axisDate.format(stamp(last))));
+    if(scans.length>1)chart.append(svgNode('polyline',{points:scans.map((point,i)=>x(point)+','+y(values[i])).join(' '),class:'ms-signal','aria-hidden':'true'}));
+    chart.append(svgNode('line',{x1:x(s),x2:x(s),y1:top,y2:bottom,class:'ms-cursor','aria-hidden':'true'}));
     scans.forEach((point,i)=>{
-      const dot=svgNode('circle',{cx:x(point),cy:y(values[i]),r:i===selected?6:4,class:i===selected?'scan-dot is-selected':'scan-dot'});
-      dot.append(svgNode('title',{},writtenDate(point)+' · '+format(values[i],m.unit)));
-      const target=svgNode('circle',{cx:x(point),cy:y(values[i]),r:10,class:'scan-hit','aria-hidden':'true'});
-      target.addEventListener('click',()=>{scanInput.value=String(i);draw();});
-      chart.append(dot,target);
+      const label=writtenDate(point)+' · '+format(values[i],m.unit);
+      const group=svgNode('g',{role:'button',tabindex:i===selected?0:-1,'aria-label':'Scan '+(i+1)+': '+label,'aria-pressed':i===selected,'data-scan-index':i,class:i===selected?'ms-marker is-selected':'ms-marker'});
+      const visible=svgNode('circle',{cx:x(point),cy:y(values[i]),r:8,class:'ms-dot'});
+      const numberText=svgNode('text',{x:x(point),y:y(values[i])+3,'text-anchor':'middle',class:'ms-dot-number','aria-hidden':'true'},i+1);
+      const ring=svgNode('circle',{cx:x(point),cy:y(values[i]),r:11,class:'ms-ring','aria-hidden':'true'});
+      const hit=svgNode('circle',{cx:x(point),cy:y(values[i]),r:14,class:'ms-hit','aria-hidden':'true'});
+      group.append(svgNode('title',{},label),ring,visible,numberText,hit);
+      group.addEventListener('click',()=>select(i,true));
+      group.addEventListener('keydown',e=>{
+        const step={'ArrowLeft':i-1,'ArrowRight':i+1,Home:0,End:scans.length-1}[e.key];
+        if(step!=null||e.key==='Enter'||e.key===' '){e.preventDefault();select(Math.max(0,Math.min(scans.length-1,step??i)),true);}
+      });
+      chart.append(group);
     });
+    dateButtons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===selected)));
     stats.replaceChildren(...[
       ['First scan',format(first.values[index],m.unit)],
       ['Latest scan',format(last.values[index],m.unit)],
       ['First to latest',scans.length>1?deltaLabel(last.values[index]-first.values[index],m.unit):'—']
-    ].map(([k,v])=>{const box=el('div');box.append(el('dt',k),el('dd',v));return box;}));
-    readout.textContent=writtenDate(s)+' · '+format(v,m.unit);
-    const rows=el('dl',null,'goal-condition-grid');
-    const full=el('dl',null,'goal-condition-grid');
-    metrics.forEach((item,i)=>{
-      const box=el('div');
-      box.append(el('dt',item.label),el('dd',format(s.values[i],item.unit)));
-      const note=s.notes?.[i]??item.detail;
-      if(note)box.append(el('small',note));
-      (i<6?rows:full).append(box);
-    });
-    scanPanel.replaceChildren(el('h3','Selected scan'),rows);
-    details.replaceChildren(details.firstElementChild,full);
+    ].map(([label,value])=>{const box=el('div');box.append(el('dt',label),el('dd',value));return box;}));
+    readout.textContent='Selected: '+writtenDate(s)+' · '+format(v,m.unit);
+    renderRecord(s);
+    if(focused!=null)chart.querySelector('[data-scan-index="'+focused+'"]')?.focus({preventScroll:true});
   }
-  metricInput.addEventListener('change',draw);
-  scanInput.addEventListener('change',draw);
-  new ResizeObserver(draw).observe(chartPane);
+  // Preserve chart keyboard focus when the selected marker or viewport changes.
+  metricInput.addEventListener('change',draw);scanInput.addEventListener('change',draw);
+  new ResizeObserver(draw).observe(pane);
   draw();
 }

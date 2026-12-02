@@ -7,13 +7,13 @@ const columns = [['Set',()=>null],['Reps', s=>Number.isFinite(s[1])?integer.form
 let archiveCount=0;
 const formatTime = seconds => Math.floor(seconds/60)+'m '+String(Math.floor(seconds%60)).padStart(2,'0')+'s';
 
-export function mountHistory({ root, getWorkouts, pageSize=8 }){
+export function mountHistory({ root, getWorkouts }){
   const doc=root.ownerDocument;
   const groupName='workout-archive-'+(++archiveCount);
   if(!doc.getElementById('workout-archive-css')){
     const css=doc.createElement('link');
     css.id='workout-archive-css';css.rel='stylesheet';
-    css.href=new URL('./history.css?v=single1',import.meta.url);
+    css.href=new URL('./history.css?v=show-count1',import.meta.url);
     doc.head.append(css);
   }
   const node=(tag,text,className)=>{
@@ -28,20 +28,24 @@ export function mountHistory({ root, getWorkouts, pageSize=8 }){
   intro.append(node('p','03 / SESSION ARCHIVE','arc-section-label'),node('h2','Workout history'),node('p','Open a session for exercise and set details.','archive-subtitle'));
   const label=node('label','Search sessions or exercises','archive-search');
   const search=node('input');search.id='query';search.type='search';search.placeholder='e.g. squat';search.autocomplete='off';
-  label.append(search);header.append(intro,label);
+  label.append(search);
+  const controls=node('div',null,'archive-controls');
+  const showGroup=node('div',null,'archive-show');
+  const showLabel=node('label','Show');showLabel.htmlFor='archive-show-count';
+  const show=node('select');show.id='archive-show-count';
+  for(const count of ['20','50','100','all']){
+    const choice=node('option',count==='all'?'All':count);
+    choice.value=count;
+    show.append(choice);
+  }
+  show.value='20';
+  show.setAttribute('aria-controls','history');
+  showGroup.append(showLabel,show);controls.append(label,showGroup);header.append(intro,controls);
   const list=node('div',null,'archive-list');list.id='history';
-  list.tabIndex=0;
-  list.setAttribute('role','region');
-  list.setAttribute('aria-label','Workout sessions');
-  const footer=node('nav',null,'archive-pagination');footer.setAttribute('aria-label','Workout history pages');
-  const previous=node('button','← Previous');previous.id='prev';previous.type='button';
-  const next=node('button','Next →');next.id='next';next.type='button';
-  const pageText=node('p',null,'archive-count');pageText.id='page';pageText.setAttribute('role','status');
-  footer.append(previous,pageText,next);
-  fragment.append(header,list,footer);
+  const resultText=node('p',null,'archive-count');resultText.id='archive-count';resultText.setAttribute('role','status');
+  fragment.append(header,resultText,list);
   root.classList.add('workout-archive');
   root.replaceChildren(fragment);
-  let page=0;
 
   function setTable(exercise){
     const group=node('section',null,'archive-exercise');
@@ -107,20 +111,13 @@ export function mountHistory({ root, getWorkouts, pageSize=8 }){
       const text=[w.title,...(w.ex||[]).map(e=>e.name)].join(' ').toLowerCase();
       return words.every(word=>text.includes(word));
     });
-    const count=Math.ceil(filtered.length/pageSize);
-    page=Math.min(Math.max(page,0),Math.max(count-1,0));
-    const rows=filtered.slice(page*pageSize,(page+1)*pageSize).map(session);
+    const limit=show.value==='all'?filtered.length:Number(show.value);
+    const rows=filtered.slice(0,limit).map(session);
     list.replaceChildren(...(rows.length?rows:[node('p',words.length?'No sessions match your search.':'No sessions in this period.','archive-empty')]));
-    list.scrollTop=0;
-    pageText.textContent=plural(filtered.length,'session')+(count?' · Page '+(page+1)+' of '+count:'');
-    previous.disabled=page<=0;
-    next.disabled=page>=count-1;
+    resultText.textContent='Showing '+integer.format(rows.length)+' of '+plural(filtered.length,'session');
   }
-  const refresh=({resetPage=true}={})=>{if(resetPage)page=0;render();};
-  search.addEventListener('input',()=>refresh());
-  previous.addEventListener('click',()=>{page--;render();if(previous.disabled&&!next.disabled)next.focus();});
-  next.addEventListener('click',()=>{page++;render();if(next.disabled&&!previous.disabled)previous.focus();});
-  refresh();
-  return {refresh};
+  search.addEventListener('input',render);
+  show.addEventListener('change',render);
+  render();
+  return {refresh:render};
 }
-

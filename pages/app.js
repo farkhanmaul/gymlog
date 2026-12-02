@@ -28,7 +28,7 @@ function mountArcade(){
   const sheet=document.createElement('link');
   sheet.rel='stylesheet';sheet.href=new URL('./dashboard.css?v=detail1',location.href);document.head.append(sheet);
   const hud=document.createElement('link');
-  hud.rel='stylesheet';hud.href=new URL('./hud.css?v=measure1',location.href);document.head.append(hud);
+  hud.rel='stylesheet';hud.href=new URL('./hud.css?v=wide1',location.href);document.head.append(hud);
   const favicon=document.createElement('link');
   favicon.rel='icon';favicon.type='image/svg+xml';favicon.href=new URL('./favicon.svg?v=violet1',location.href);document.head.append(favicon);
   main.classList.add('arcade-main','compact-main');
@@ -42,11 +42,16 @@ function mountArcade(){
   brand.className='compact-brand';
   brand.innerHTML='<a href="#progres" aria-label="Gym Log dashboard"><span aria-hidden="true" class="hud-insignia"><svg viewBox="0 0 24 24" focusable="false"><path d="M2 12h3m14 0h3M8 12h8M5 7h3v10H5zM16 7h3v10h-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><b>GYM LOG</b><small>SIMULATION HUD</small></a>';
   header.querySelector('.logo')?.replaceWith(brand);
-  nav.innerHTML='<a href="#progres">Dashboard</a><a class="compact-muscles-link" href="#anatomy">Muscles</a><a href="#log">History</a><a href="#goals">Goals</a><a href="#measurements" aria-label="Measurements"><span class="scan-nav-wide">Measurements</span><span class="scan-nav-short" aria-hidden="true">Scans</span></a>';
+  nav.innerHTML='<a href="#progres">Dashboard</a><a class="compact-muscles-link" href="#anatomy">Muscles</a><a href="#log">History</a><a href="#measurements" aria-label="Measurements"><span class="scan-nav-wide">Measurements</span><span class="scan-nav-short" aria-hidden="true">Scans</span></a>';
+  nav.setAttribute('aria-label','Gym Log navigation');
+  const goalsAction=document.createElement('a');
+  goalsAction.className='goal-nav-link';
+  goalsAction.href='#goals';
+  goalsAction.innerHTML='<span aria-hidden="true">◇</span> Goals';
   const source=header.querySelector(':scope > small');
-  if(source){source.classList.add('hud-source-tag');source.textContent='DATA / HEVY';}
+  if(source)source.replaceWith(goalsAction);else nav.after(goalsAction);
   const skip=document.createElement('a');
-  skip.className='skip'; skip.href='#utama'; skip.textContent='Skip to dashboard content';
+  skip.className='skip'; skip.href='#utama'; skip.textContent='Skip to main content';
   document.body.prepend(skip);
 
   const progress=dashboard.querySelector('#progres');
@@ -128,15 +133,15 @@ function mountArcade(){
     goals.hidden=tab!=='goals';
     measurements.hidden=tab!=='measurements';
     const active={dashboard:'#progres',muscles:'#anatomy',history:'#log',goals:'#goals',measurements:'#measurements'}[tab];
-    for(const a of nav.querySelectorAll('a')){
+    for(const a of [...nav.querySelectorAll('a'),goalsAction]){
       if(a.getAttribute('href')===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
     }
     closeFilters();
     window.scrollTo(0,0);
     main.dispatchEvent(new CustomEvent('gym-view',{detail:tab}));
   };
-  nav.addEventListener('click',e=>{
-    const a=e.target.closest('a');if(!a)return;
+  header.addEventListener('click',e=>{
+    const a=e.target.closest('a');if(!a||!a.hash||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     e.preventDefault();
     if(location.hash!==a.hash)historyPush(a.hash);
     syncView();
@@ -529,7 +534,7 @@ if($('anatomy')){
   });
 }
 if($('log') && document.body.classList.contains('arcade')){
-  import('./history.js?v=single1').then(({mountHistory})=>{
+  import('./history.js?v=show-count1').then(({mountHistory})=>{
     archive=mountHistory({root:$('log'),getWorkouts:selectedWorkouts});
   }).catch(()=>{ /* The English session list remains available. */ });
 }
@@ -538,7 +543,7 @@ function startMeasurements(){
   if(measurementsStarted||!$('measurements'))return;
   measurementsStarted=true;
   const panel=$('measurements');
-  import('./measurements.js?v=1').then(mod=>mod.mountMeasurements(panel)).catch(()=>{
+  import('./measurements.js?v=wide1').then(mod=>mod.mountMeasurements(panel)).catch(()=>{
     panel.querySelector('[role=status]').textContent='Scan history could not load. Refresh to try again.';
   });
 }

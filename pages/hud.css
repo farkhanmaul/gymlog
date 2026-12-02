@@ -186,7 +186,7 @@ body.simulation-hud .compact-plot canvas:focus-visible{outline:2px solid #eedbff
   display:inline-block;color:#440099;font-size:.78rem;font-weight:800;
   text-decoration:underline;text-underline-offset:2px;padding:3px 0;
 }
-body.simulation-hud[data-gym-view=goals],body.simulation-hud[data-gym-view=history]{overflow:hidden}
+body.simulation-hud[data-gym-view=goals]{overflow:hidden}
 .simulation-hud #goals.card{
   display:flex;flex-direction:column;gap:8px;
   block-size:max(18rem,calc(100dvh - 83px));min-block-size:0;overflow:hidden;
@@ -225,28 +225,6 @@ body.simulation-hud[data-gym-view=goals],body.simulation-hud[data-gym-view=histo
 .simulation-hud #goals .goal-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
 .simulation-hud #goals .goal-pagination{padding-top:5px}
 
-#measurements .scan-layout{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:15px;margin-top:12px}
-#measurements .scan-side{min-width:0}
-#measurements .scan-count{font:750 .78rem var(--mono);color:#440099;white-space:nowrap}
-#measurements label{display:grid;gap:4px}
-#measurements .scan-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0}
-#measurements .scan-stats>div{border:1px solid #d6cae5;background:#f3ebff;padding:6px 8px}
-#measurements .scan-stats dt{font-size:.68rem;color:var(--muted)}
-#measurements .scan-stats dd{margin:2px 0;font:800 clamp(.81rem,2vw,1.19rem) var(--mono);color:#440099}
-#measurements .scan-plot{display:block;width:100%;height:clamp(170px,32dvh,265px);background:#20162f;border:1px solid #533876;overflow:hidden}
-#measurements .scan-axis{fill:#e9ddf6;font:11px var(--mono)}
-#measurements .scan-gridline{stroke:#583f70;stroke-width:1}
-#measurements .scan-signal{fill:none;stroke:#b587ff;stroke-width:2.4}
-#measurements .scan-dot{fill:#dabbff;pointer-events:none}
-#measurements .scan-dot.is-selected{fill:#fff;stroke:#ae77ff;stroke-width:2}
-#measurements .scan-cursor{stroke:#bf9ff3;stroke-dasharray:3 4;opacity:.7}
-#measurements .scan-hit{fill:transparent;pointer-events:all;cursor:pointer}
-#measurements .scan-readout{background:#f3ebff;border-left:3px solid #6e38d5;padding:5px 7px;margin:6px 0;font:.77rem var(--mono)}
-#measurements .scan-record h3{margin:.7rem 0 2px;font-size:1rem}
-#measurements .goal-condition-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));margin:5px 0 8px;gap:6px}
-#measurements .goal-condition-grid dd{font-size:1rem}
-#measurements .scan-data summary{color:#440099;cursor:pointer;padding:8px 0;font-size:.8rem;font-weight:800}
-
 @media(max-width:880px){
  .simulation-hud .scan-nav-wide{display:none}
  .simulation-hud .scan-nav-short{display:inline}
@@ -261,21 +239,11 @@ body.simulation-hud[data-gym-view=goals],body.simulation-hud[data-gym-view=histo
  .simulation-hud #goals .goal-catalog h3{font-size:1.02rem}
  .simulation-hud #goals .goal-catalog>.goal-eyebrow{display:none}
  .simulation-hud #goals .goal-grid{grid-template-columns:minmax(0,1fr)}
- #measurements .scan-layout{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:365px){
  .simulation-hud .rail nav{gap:1px}
  .simulation-hud .rail nav a{font-size:.62rem;padding-inline:3px}
 }
-body.simulation-hud[data-gym-view=history] #log.workout-archive{
-  max-block-size:max(16rem,calc(100dvh - 83px));
-}
-@media(max-width:680px){
- body.simulation-hud[data-gym-view=history] #log.workout-archive{
-   max-block-size:max(16rem,calc(100dvh - 78px));
- }
-}
-
 /* Keep visually hidden table captions inside the archive scroll area. */
 .simulation-hud .archive-list{position:relative}
 @media(max-width:430px) and (max-height:680px){
@@ -293,4 +261,24 @@ body.simulation-hud[data-gym-view=history] #log.workout-archive{
  .simulation-hud #goals .goal-filter label{font-size:.69rem}
  .simulation-hud #goals .goal-filter input,.simulation-hud #goals .goal-filter select{min-height:29px;font-size:.72rem}
  .simulation-hud #goals .goal-pagination button{min-height:30px;padding:2px 6px;font-size:.75rem}
+}
+
+/* The secondary views use exactly the Dashboard's interior width. */
+.simulation-hud .arcade-main.compact-main>.compact-secondary{width:100%;max-width:none}
+.simulation-hud[data-gym-view=muscles] #anatomy{width:100%;max-width:none}
+.simulation-hud .rail .goal-nav-link{
+  flex-shrink:0; display:inline-flex;align-items:center;gap:6px;min-height:34px;
+  background:#351461;color:#fcf9ff;border:1px solid #b587ff;padding:5px 10px;
+  border-radius:4px;font:800 .74rem var(--ui-font,Arial,sans-serif);
+}
+.simulation-hud .rail .goal-nav-link:hover,.simulation-hud .rail .goal-nav-link[aria-current=page]{
+  background:#eedbff;color:#2a0e4d;border-color:#eedbff
+}
+.simulation-hud .rail .goal-nav-link:focus-visible{outline:2px solid #eedbff;outline-offset:3px}
+.simulation-hud .rail .goal-nav-link span{font-size:1rem;line-height:1}
+@media(max-width:680px){
+ .simulation-hud .rail .goal-nav-link{min-height:30px;padding:3px 6px;font-size:.69rem;gap:3px}
+}
+@media(max-width:350px){
+ .simulation-hud .rail .goal-nav-link span{display:none}
 }
