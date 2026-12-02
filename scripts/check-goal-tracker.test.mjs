@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 const code=readFileSync(new URL('../pages/goals.js',import.meta.url),'utf8');
-const {goalProgress,bestGoalMeasurement,normalizeGoals,summarizeGoalProgress}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const {goalProgress,bestGoalMeasurement,normalizeGoals,summarizeGoalProgress,goalSetQualifies}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 test('scores measured increasing, decreasing, range, and milestone goals without a baseline',()=>{
  assert.equal(goalProgress({direction:'increase',target:20},12).value,60);
  assert.equal(goalProgress({direction:'increase',target:20},21).value,100);
@@ -38,4 +38,12 @@ test('scores the published profile from its corresponding public snapshot',()=>{
  assert.equal(summary.count,scores.filter(s=>Number.isFinite(s.value)).length);
  assert.ok(summary.value>0&&summary.value<100);
  console.log('Overall '+summary.value.toFixed(1)+'% ('+summary.count+' of '+scores.length+' scored)');
+});
+
+test('distance and duration are measured, and carries require their recorded load',()=>{
+ const sample=[{date:'2026-01-01',ex:[{name:'Walk',s:[[20,null,'normal',null,40],[10,null,'normal',null,90],[20,null,'warmup',null,90]]},{name:'Bike',s:[[null,null,'normal',2400,10000]]}]}];
+ assert.equal(bestGoalMeasurement(sample,{exercise:'Walk',metric:'distanceMeters',loadKg:20}).value,40);
+ assert.equal(bestGoalMeasurement(sample,{exercise:'Bike',metric:'durationSeconds'}).value,2400);
+ assert.ok(goalSetQualifies([null,12,'normal'],{exercise:'Push Up',metric:'reps',loadKg:0}));
+ assert.equal(goalSetQualifies([null,12,'normal'],{exercise:'Pull Up (Assisted)',metric:'assistance',loadKg:0}),false);
 });

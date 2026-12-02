@@ -13,7 +13,7 @@ const element = (tag,cls,value) => {
 };
 
 export function normalizeGoals(input) {
-  if(input?.version!==1 || !Array.isArray(input.goals) || input.goals.length>300) throw Error('Expected a version 1 goals document with up to 300 targets.');
+  if(input?.version!==1 || !Array.isArray(input.goals) || input.goals.length>400) throw Error('Expected a version 1 goals document with up to 400 targets.');
   const ids=new Set();
   const goals=input.goals.map((g,i)=>{
     const id=trim(g?.id,72), label=trim(g?.label), direction=g?.direction;
@@ -33,13 +33,14 @@ export function normalizeGoals(input) {
       else if(goal.current===0||goal.current===1) goal.completed=goal.current===1;
       delete goal.current;
     }
+    if(g.benchmark===true) goal.benchmark=true;
     if(direction==='decrease'&&g.strict===true) goal.strict=true;
     if(direction!=='milestone'&&g.source!=null){
       const s=g.source;
       const exercise=trim(s?.exercise), metric=s?.metric;
       if(!exercise||!Object.hasOwn(metrics,metric)) throw Error(label+': invalid exercise source.');
       goal.source={exercise,metric};
-      for(const field of ['repsAtLeast','loadKg']){
+      for(const field of ['repsAtLeast','loadKg','distanceAtLeast']){
         if(s[field]==null) continue;
         if(!finite(s[field])||s[field]<0||(field==='repsAtLeast'&&!Number.isInteger(s[field]))) throw Error(label+': invalid source '+field+'.');
         goal.source[field]=s[field];
@@ -49,9 +50,21 @@ export function normalizeGoals(input) {
   });
   const profile={};
   for(const field of ['title','description','horizon']) profile[field]=trim(input.profile?.[field],field==='description'?800:160);
-  return {version:1,profile,goals};
+    const prime=Array.isArray(input.prime)?input.prime.filter(x=>typeof x==='string'&&ids.has(x)).slice(0,10):[];
+  return {version:1,profile,goals,prime};
 }
 
+export function goalSetQualifies(s,source){
+  if(!source||!Object.hasOwn(metrics,source.metric)||s[2]==='warmup')return false;
+  if(finite(source.repsAtLeast)&&(!finite(s[1])||s[1]<source.repsAtLeast))return false;
+  if(finite(source.distanceAtLeast)&&(!finite(s[4])||s[4]<source.distanceAtLeast))return false;
+  if(finite(source.loadKg)){
+    const bodyweight=source.loadKg===0&&s[0]==null&&!/assist/i.test(source.exercise+' '+source.metric);
+    if(!bodyweight&&(!finite(s[0])||Math.abs(s[0]-source.loadKg)>.0001))return false;
+  }
+  const value=s[metrics[source.metric]];
+  return finite(value)&&(source.metric==='load'||source.metric==='assistance'?value>=0:value>0);
+}
 export function bestGoalMeasurement(workouts,source){
   if(!source||!Object.hasOwn(metrics,source.metric)) return null;
   let best=null;
@@ -59,11 +72,8 @@ export function bestGoalMeasurement(workouts,source){
     for(const e of w.ex??[]){
       if(e.name!==source.exercise) continue;
       for(const s of e.s??[]){
-        if(s[2]==='warmup') continue;
-        if(finite(source.repsAtLeast)&&(!finite(s[1])||s[1]<source.repsAtLeast)) continue;
-        if(finite(source.loadKg)&&(!finite(s[0])||Math.abs(s[0]-source.loadKg)>.0001)) continue;
+        if(!goalSetQualifies(s,source))continue;
         const value=s[metrics[source.metric]];
-        if(!finite(value)||value<0) continue;
         const reps=finite(s[1])&&s[1]>0?s[1]:null;
         const better=best&&(source.metric==='assistance'?value<best.value:value>best.value);
         const betterTie=best&&value===best.value&&((reps??0)>(best.reps??0)||
@@ -118,13 +128,13 @@ const targetLabel = g => g.targetText || (g.direction==='milestone'?'Complete mi
   (g.direction==='decrease'?(g.strict?'< ':'≤ '):'≥ ')+fmt(g.target,g.unit));
 
 export function loadPublishedGoals(){
-  return fetch(new URL('./published-goals.json',import.meta.url),{credentials:'omit'})
+  return fetch(new URL('./published-goals.json?v=prime',import.meta.url),{credentials:'omit'})
     .then(response=>{if(!response.ok) throw Error('Goals unavailable');return response.json();})
     .then(normalizeGoals);
 }
 
 export function mountGoals({root,workouts=[],published=null,excludeIds=new Set()}){
-  const cssHref=new URL('./goals.css?v=readonly',import.meta.url).href;
+  const cssHref=new URL('./goals.css?v=prime',import.meta.url).href;
   if(!document.querySelector('link[data-gymlog-goals]')){
     const css=element('link'); css.rel='stylesheet';css.href=cssHref;css.dataset.gymlogGoals='';
     document.head.append(css);
@@ -148,7 +158,7 @@ export function mountGoals({root,workouts=[],published=null,excludeIds=new Set()
   const results=element('div','goal-results');
   const method=element('details','goal-method');
   method.append(element('summary','','How overall progress is calculated'),
-    element('p','','Equal-weight average of goals with a verified score, capped at 100% per goal. For higher-is-better goals: result ÷ target. For lower-is-better: target ÷ result. Range goals score 100% inside the range and compare to the nearest boundary outside it. Confirmed milestones score either 0% or 100%. Goals without a recorded result are excluded, so this is not the percentage of all goals completed. Hevy scores use the best qualifying set in the published snapshot.'));
+    element('p','','Equal-weight average of goals with a verified score, capped at 100% per goal. For higher-is-better goals: result ÷ target. For lower-is-better: target ÷ result. Range goals score 100% inside the range and compare to the nearest boundary outside it. Confirmed milestones score either 0% or 100%. Goals without a recorded result are excluded, so this is not the percentage of all goals completed. Hevy scores use the best qualifying set in the published snapshot. Adding new benchmarks changes which goals are averaged, so scores from different sets of goals are not directly comparable.'));
   root.replaceChildren(header,profile,overall,status,filter,results,method);
   filter.hidden=overall.hidden=method.hidden=true;
 
@@ -186,10 +196,21 @@ export function mountGoals({root,workouts=[],published=null,excludeIds=new Set()
     }
     return article;
   }
-  function show({profile:bio,goals}){
+  function show({profile:bio,goals,prime=[]}){
     if(bio.title) profile.append(element('h3','',bio.title));
     if(bio.horizon) profile.append(element('p','goal-horizon',bio.horizon));
     if(bio.description) profile.append(element('p','',bio.description));
+    if(prime.length){
+      const core=element('section','goal-prime');
+      core.append(element('h3','','Prime-age scorecard · Ages 32–35'));
+      const list=element('ul','goal-prime-list');
+      for(const id of prime){
+        const g=goals.find(goal=>goal.id===id);if(!g)continue;
+        const row=element('li');row.append(element('strong','',g.label),element('span','',targetLabel(g)));list.append(row);
+      }
+      core.append(list,element('p','goal-detail','Core outcomes, not 115 simultaneous priorities. Exercise benchmarks are reference targets for your exact setup. Skills and conditioning can peak in different blocks.'));
+      profile.append(core);
+    }
     profile.hidden=!profile.hasChildNodes();
     const entries=goals.map(g=>{
       const best=bestGoalMeasurement(workouts,g.source);

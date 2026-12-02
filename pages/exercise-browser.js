@@ -1,4 +1,4 @@
-const fields={load:0,assistance:0,reps:1};
+const fields={load:0,assistance:0,reps:1,durationSeconds:3,distanceMeters:4};
 const chartCategories=new Set(['Barbell & free weights','Machine strength','Bodyweight performance']);
 const searchable=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 
@@ -10,7 +10,7 @@ export function catalogFrom(workouts,goals=[],getProgress=()=>null){
     return entries.get(name);
   }
   for(const w of workouts) for(const e of w.ex??[]){
-    if(!e.s?.some(s=>s[2]!=='warmup'&&(Number.isFinite(s[0])||Number.isFinite(s[1])&&s[1]>0))) continue;
+    if(!e.s?.some(s=>s[2]!=='warmup'&&(Number.isFinite(s[0])||[s[1],s[3],s[4]].some(v=>Number.isFinite(v)&&v>0)))) continue;
     const entry=ensure(e.name);
     entry.didLog=true;if((w.date??'')>entry.last) entry.last=w.date;
   }

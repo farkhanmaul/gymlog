@@ -10,15 +10,15 @@ const goals=[
  {id:'curl',label:'Curl',unit:'kg',direction:'increase',target:15,source:{exercise:'Curl',metric:'load'}},
  {id:'duration',label:'Hold',unit:'s',direction:'increase',target:30,source:{exercise:'Plank',metric:'durationSeconds'}}
 ];
-const progress=g=>g.id==='machine'?40:80;
+const progress=g=>g.id==='machine'?40:g.id==='curl'?80:null;
 const {entries,linked}=catalogFrom(workouts,goals,progress);
-test('does not match targets to unverified equipment or put nonchart metrics in the catalog',()=>{
- assert.deepEqual([...linked],['machine','exact','curl']);
+test('does not match targets to unverified equipment and links measured duration separately',()=>{
+ assert.deepEqual([...linked],['machine','exact','curl','duration']);
  assert.equal(entries.find(x=>x.name==='Press (Smith Machine)').targets.length,0);
  assert.equal(entries.find(x=>x.name==='Press (Smith Machine) (target only)').didLog,false);
 });
 test('filters on each keystroke and sorts by measured attainment only',()=>{
  assert.deepEqual(filterCatalog(entries,{query:'press',goal:'with',data:'without'}).map(e=>e.name),['Press (Smith Machine) (target only)']);
- assert.deepEqual(filterCatalog(entries,{goal:'with',sort:'closest'}).map(e=>e.name),['Curl','Press (Machine)','Press (Smith Machine) (target only)']);
- assert.deepEqual(filterCatalog(entries,{goal:'with',sort:'furthest'}).map(e=>e.name),['Press (Machine)','Curl','Press (Smith Machine) (target only)']);
+ assert.deepEqual(filterCatalog(entries,{goal:'with',sort:'closest'}).map(e=>e.name),['Curl','Press (Machine)','Plank','Press (Smith Machine) (target only)']);
+ assert.deepEqual(filterCatalog(entries,{goal:'with',sort:'furthest'}).map(e=>e.name),['Press (Machine)','Curl','Plank','Press (Smith Machine) (target only)']);
 });
