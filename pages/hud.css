@@ -176,3 +176,7 @@ body.simulation-hud .compact-plot canvas:focus-visible{outline:2px solid #eedbff
 .simulation-hud .goal-condition-grid div{min-width:0;background:var(--paper);border:1px solid #d6cae5;padding:8px 10px}
 .simulation-hud .goal-condition-grid dt,.simulation-hud .goal-condition-grid small{color:var(--muted);font-size:.72rem}
 .simulation-hud .goal-condition-grid dd{margin:2px 0;color:#440099;font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}
+.simulation-hud .goal-condition-disclosure{margin:8px 0 10px;border-block:1px solid #cdb9ed;padding:4px 0}
+.simulation-hud .goal-condition-disclosure summary{cursor:pointer;min-height:40px;align-content:center;color:#440099;font-weight:800}
+.simulation-hud .goal-condition-section h4{margin:12px 0 5px;font-size:.87rem}
+.simulation-hud .goal-condition-section .goal-condition-grid dd{font-size:1rem}

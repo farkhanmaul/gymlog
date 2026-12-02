@@ -52,12 +52,19 @@ export function normalizeGoals(input) {
   const profile={};
   for(const field of ['title','description','horizon']) profile[field]=trim(input.profile?.[field],field==='description'?800:160);
     const prime=Array.isArray(input.prime)?input.prime.filter(x=>typeof x==='string'&&ids.has(x)).slice(0,10):[];
-  const scan=input.condition;
-  const rows=Array.isArray(scan?.summary)?scan.summary.slice(0,12).map(row=>({
+  return {version:1,profile,goals,prime,condition:normalizeCondition(input.condition)};
+}
+
+export function normalizeCondition(scan){
+  const normalizeRows=rows=>Array.isArray(rows)?rows.slice(0,20).map(row=>({
     label:trim(row?.label,80),value:trim(row?.value,50),detail:trim(row?.detail,100)
   })).filter(row=>row.label&&row.value):[];
-  const condition=trim(scan?.date,100)&&rows.length?{date:trim(scan.date,100),summary:rows}:null;
-  return {version:1,profile,goals,prime,condition};
+  const date=trim(scan?.date,100),summary=normalizeRows(scan?.summary);
+  if(!date||!summary.length)return null;
+  const groups=Array.isArray(scan?.groups)?scan.groups.slice(0,6).map(group=>({
+    name:trim(group?.name,80),rows:normalizeRows(group?.rows)
+  })).filter(group=>group.name&&group.rows.length):[];
+  return {date,summary,groups};
 }
 
 export function goalSetQualifies(s,source){
@@ -112,9 +119,14 @@ const targetLabel = g => g.targetText || (g.direction==='milestone'?'Complete mi
   (g.direction==='decrease'?(g.strict?'< ':'≤ '):'≥ ')+fmt(g.target,g.unit));
 
 export function loadPublishedGoals(){
-  return fetch(new URL('./published-goals.json?v=prime',import.meta.url),{credentials:'omit'})
-    .then(response=>{if(!response.ok) throw Error('Goals unavailable');return response.json();})
-    .then(normalizeGoals);
+  const fetchJson=(file)=>fetch(new URL(file,import.meta.url),{credentials:'omit'}).then(response=>{
+    if(!response.ok)throw Error('Data unavailable');
+    return response.json();
+  });
+  return Promise.all([
+    fetchJson('./published-goals.json?v=prime').then(normalizeGoals),
+    fetchJson('./current-condition.json?v=nov-2026').then(normalizeCondition).catch(()=>null)
+  ]).then(([doc,condition])=>({...doc,condition:condition??doc.condition}));
 }
 
 export function mountGoals({root,store,published=null}){
@@ -229,14 +241,28 @@ export function mountGoals({root,store,published=null}){
     profile.hidden=!profile.hasChildNodes();
     if(condition){
       scanStatus.textContent=condition.date;
-      const metrics=element('dl','goal-condition-grid');
-      for(const {label,value,detail} of condition.summary){
-        const row=element('div');
-        row.append(element('dt','',label),element('dd','',value));
-        if(detail)row.append(element('small','',detail));
-        metrics.append(row);
+      function measurementGrid(values){
+        const list=element('dl','goal-condition-grid');
+        for(const {label,value,detail} of values){
+          const row=element('div');
+          row.append(element('dt','',label),element('dd','',value));
+          if(detail)row.append(element('small','',detail));
+          list.append(row);
+        }
+        return list;
       }
-      conditionPanel.append(metrics,element('p','goal-detail','Measurements shown as reported by the scan. This dated snapshot is separate from the overall progress score.'));
+      conditionPanel.append(measurementGrid(condition.summary));
+      if(condition.groups?.length){
+        const disclosure=element('details','goal-condition-disclosure');
+        disclosure.append(element('summary','','View full scan'));
+        for(const group of condition.groups){
+          const section=element('section','goal-condition-section');
+          section.append(element('h4','',group.name),measurementGrid(group.rows));
+          disclosure.append(section);
+        }
+        conditionPanel.append(disclosure);
+      }
+      conditionPanel.append(element('p','goal-detail','Source: Evolt scan. Values and classifications are shown as reported and do not change the overall goal score.'));
     }
     const entries=goals.map(g=>{
       const view=g.source?store.series(g.source.exercise,g):null;

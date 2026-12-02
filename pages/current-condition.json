@@ -1,0 +1,164 @@
+{
+  "date": "2 November 2026 · 20:32",
+  "summary": [
+    {
+      "label": "Total body weight",
+      "value": "75.2 kg",
+      "detail": "Optimal"
+    },
+    {
+      "label": "Body fat",
+      "value": "23.8%",
+      "detail": "High"
+    },
+    {
+      "label": "Skeletal muscle mass",
+      "value": "31.7 kg",
+      "detail": "Optimal"
+    },
+    {
+      "label": "Lean body mass",
+      "value": "57.3 kg",
+      "detail": "Optimal"
+    },
+    {
+      "label": "Total fat mass",
+      "value": "17.9 kg",
+      "detail": "High"
+    },
+    {
+      "label": "Visceral fat area",
+      "value": "72 cm²",
+      "detail": "Optimal"
+    }
+  ],
+  "groups": [
+    {
+      "name": "Composition and scan scores",
+      "rows": [
+        {
+          "label": "Body Wellness Index (BWI)",
+          "value": "7.7"
+        },
+        {
+          "label": "Bio age",
+          "value": "25",
+          "detail": "As reported by Evolt"
+        },
+        {
+          "label": "Protein",
+          "value": "11.7 kg",
+          "detail": "Optimal"
+        },
+        {
+          "label": "Mineral",
+          "value": "4.4 kg",
+          "detail": "High"
+        },
+        {
+          "label": "Visceral fat level",
+          "value": "8",
+          "detail": "Balanced"
+        },
+        {
+          "label": "Subcutaneous fat mass",
+          "value": "15.5 kg",
+          "detail": "20.6%"
+        },
+        {
+          "label": "Visceral fat mass",
+          "value": "2.4 kg",
+          "detail": "3.2%"
+        }
+      ]
+    },
+    {
+      "name": "Water and energy",
+      "rows": [
+        {
+          "label": "Total body water",
+          "value": "41.2 kg",
+          "detail": "Optimal"
+        },
+        {
+          "label": "Intracellular fluid (ICF)",
+          "value": "27.9 kg",
+          "detail": "High"
+        },
+        {
+          "label": "Extracellular fluid (ECF)",
+          "value": "13.3 kg",
+          "detail": "Under"
+        },
+        {
+          "label": "Basal metabolic rate",
+          "value": "1,607 kcal"
+        },
+        {
+          "label": "Total energy expenditure",
+          "value": "2,474 kcal"
+        }
+      ]
+    },
+    {
+      "name": "Segmental analysis",
+      "rows": [
+        {
+          "label": "Left arm lean mass",
+          "value": "3.26 kg",
+          "detail": "Optimal"
+        },
+        {
+          "label": "Right arm lean mass",
+          "value": "2.92 kg",
+          "detail": "Optimal"
+        },
+        {
+          "label": "Left leg lean mass",
+          "value": "8.3 kg",
+          "detail": "Optimal"
+        },
+        {
+          "label": "Right leg lean mass",
+          "value": "8.57 kg",
+          "detail": "Optimal"
+        },
+        {
+          "label": "Torso lean mass",
+          "value": "24.86 kg",
+          "detail": "Optimal"
+        },
+        {
+          "label": "Left arm fat mass",
+          "value": "1.31 kg",
+          "detail": "High"
+        },
+        {
+          "label": "Right arm fat mass",
+          "value": "1.27 kg",
+          "detail": "High"
+        },
+        {
+          "label": "Left leg fat mass",
+          "value": "2.83 kg",
+          "detail": "High"
+        },
+        {
+          "label": "Right leg fat mass",
+          "value": "2.79 kg",
+          "detail": "High"
+        },
+        {
+          "label": "Torso fat mass",
+          "value": "9.69 kg",
+          "detail": "High"
+        },
+        {
+          "label": "Waist-to-hip ratio",
+          "value": "0.81",
+          "detail": "Optimal"
+        }
+      ]
+    }
+  ]
+}

@@ -28,7 +28,7 @@ function mountArcade(){
   const sheet=document.createElement('link');
   sheet.rel='stylesheet';sheet.href=new URL('./dashboard.css?v=detail1',location.href);document.head.append(sheet);
   const hud=document.createElement('link');
-  hud.rel='stylesheet';hud.href=new URL('./hud.css?v=violet1',location.href);document.head.append(hud);
+  hud.rel='stylesheet';hud.href=new URL('./hud.css?v=condition-evolt1',location.href);document.head.append(hud);
   const favicon=document.createElement('link');
   favicon.rel='icon';favicon.type='image/svg+xml';favicon.href=new URL('./favicon.svg?v=violet1',location.href);document.head.append(favicon);
   main.classList.add('arcade-main','compact-main');
@@ -529,7 +529,7 @@ if($('log') && document.body.classList.contains('arcade')){
   }).catch(()=>{ /* The English session list remains available. */ });
 }
 if($('goals')){
-  const setupGoals=import('./goals.js?v=condition-first').then(async mod=>{
+  const setupGoals=import('./goals.js?v=condition-evolt1').then(async mod=>{
     goalApi=mod;
     const data=await mod.loadPublishedGoals();
     return data;
