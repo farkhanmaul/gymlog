@@ -23,12 +23,14 @@ function mountArcade(){
   const dashboard=main?.querySelector('#ringkasan');
   if(!dashboard||main.classList.contains('compact-main'))return;
   document.documentElement.lang='en';
-  document.title='Gym Log | Training Dashboard';
-  document.body.classList.add('arcade','compact-gym');
+  document.title='Gym Log | Simulation HUD';
+  document.body.classList.add('arcade','compact-gym','simulation-hud');
   const sheet=document.createElement('link');
   sheet.rel='stylesheet';sheet.href=new URL('./dashboard.css?v=detail1',location.href);document.head.append(sheet);
+  const hud=document.createElement('link');
+  hud.rel='stylesheet';hud.href=new URL('./hud.css?v=1',location.href);document.head.append(hud);
   const favicon=document.createElement('link');
-  favicon.rel='icon';favicon.type='image/svg+xml';favicon.href=new URL('./favicon.svg',location.href);document.head.append(favicon);
+  favicon.rel='icon';favicon.type='image/svg+xml';favicon.href=new URL('./favicon.svg?v=hud1',location.href);document.head.append(favicon);
   main.classList.add('arcade-main','compact-main');
   main.id='utama';
   const mast=main.querySelector('.mast');
@@ -38,11 +40,11 @@ function mountArcade(){
   if(!header||!nav)return;
   const brand=document.createElement('h1');
   brand.className='compact-brand';
-  brand.innerHTML='<a href="#progres" aria-label="Gym Log dashboard"><span aria-hidden="true">GL</span> GYM LOG</a>';
+  brand.innerHTML='<a href="#progres" aria-label="Gym Log dashboard"><span aria-hidden="true" class="hud-insignia"><svg viewBox="0 0 24 24" focusable="false"><path d="M2 12h3m14 0h3M8 12h8M5 7h3v10H5zM16 7h3v10h-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><b>GYM LOG</b><small>SIMULATION HUD</small></a>';
   header.querySelector('.logo')?.replaceWith(brand);
   nav.innerHTML='<a href="#progres">Dashboard</a><a class="compact-muscles-link" href="#anatomy">Muscles</a><a href="#log">History</a><a href="#goals">Goals</a>';
-  const source=header.querySelector('small');
-  if(source)source.textContent='SOURCE / HEVY';
+  const source=header.querySelector(':scope > small');
+  if(source){source.classList.add('hud-source-tag');source.textContent='DATA / HEVY';}
   const skip=document.createElement('a');
   skip.className='skip'; skip.href='#utama'; skip.textContent='Skip to dashboard content';
   document.body.prepend(skip);
@@ -60,7 +62,7 @@ function mountArcade(){
   chartCard.querySelector('h2').textContent='Exercise progress';
   const filters=document.createElement('aside');
   filters.id='exercise-panel'; filters.className='card compact-filters';
-  filters.innerHTML='<div class="compact-filter-head"><h2>Exercises</h2><button type="button" id="close-exercises" aria-label="Close exercise filters">✕</button></div><div id="exercise-mount"></div>';
+  filters.innerHTML='<div class="compact-filter-head"><div><p class="hud-channel">01 / LIFT INDEX</p><h2>Exercises</h2></div><button type="button" id="close-exercises" aria-label="Close exercise filters">✕</button></div><div id="exercise-mount"></div>';
   progress.prepend(filters);
   const tools=document.createElement('div');
   tools.className='compact-chart-tools';
@@ -69,7 +71,8 @@ function mountArcade(){
   const titleBar=document.createElement('div');
   titleBar.className='compact-chart-heading';
   chartCard.prepend(titleBar);
-  titleBar.append(chartCard.querySelector('h2'),tools);
+  const channel=document.createElement('p');channel.className='hud-channel';channel.textContent='02 / TRAINING TELEMETRY';
+  const chartTitle=document.createElement('div');chartTitle.append(channel,chartCard.querySelector('h2'));titleBar.append(chartTitle,tools);
   const closeFilters=(moveFocus=false)=>{
     progress.classList.remove('filters-open');
     tools.firstElementChild.setAttribute('aria-expanded','false');
@@ -229,7 +232,7 @@ const liftPicker=$('lift'), canvas=$('chart'), chartWrap=canvas.parentElement;
 const goalSelect=$('chartGoalSelect'), goalSummary=$('chartGoalSummary');
 const goalControl=$('chartGoalControl'), chartRows=$('chartRows');
 let points=[],goalContext=null,geometry=null,selection=-1,lastGoalLift='',chosenGoal=0;
-const palette={load:'#a72e24',goal:'#4c621e',grid:'#eee5d6',ink:'#5d556a'};
+const palette={load:'#ff812e',goal:'#ffd5a5',grid:'#51443b',ink:'#efe1d1',surface:'#211b18',cursor:'#a59180'};
 const unit=(n,u)=>Number.isFinite(n)?chartNumber.format(n)+' '+u:'—';
 const repsLabel=n=>unit(n,n===1?'rep':'reps');
 const endurance=metric=>metric==='durationSeconds'||metric==='distanceMeters';
@@ -380,7 +383,7 @@ function paintChart(){
   for(let i=0;i<=4;i++){
     const g=bottom-i*(bottom-top)/4;
     ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,g);ctx.lineTo(right,g);ctx.stroke();
-    ctx.fillStyle=palette.load;ctx.textAlign='right';
+    ctx.fillStyle=palette.ink;ctx.textAlign='right';
     ctx.fillText(chartNumber.format(scaled(i*max/4,metric)),left-8,g);
   }
   ctx.fillStyle=palette.load;ctx.textAlign='left';ctx.fillText(metricUnit(metric),left,12);
@@ -390,15 +393,15 @@ function paintChart(){
     const label=goalValue(goal.target,goal)+' goal';
     ctx.font='bold 10px system-ui';ctx.textAlign='left';
     const labelY=Math.max(top+7,yy-8);
-    ctx.fillStyle='#fffaf0';ctx.fillRect(left+4,labelY-6,ctx.measureText(label).width+7,12);
+    ctx.fillStyle=palette.surface;ctx.fillRect(left+4,labelY-6,ctx.measureText(label).width+7,12);
     ctx.fillStyle=palette.goal;ctx.fillText(label,left+7,labelY);
     ctx.font='11px system-ui';
   }
   if(selection>=0){
-    ctx.strokeStyle='#9c8d9c';ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x(selection),top);ctx.lineTo(x(selection),bottom);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle=palette.cursor;ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x(selection),top);ctx.lineTo(x(selection),bottom);ctx.stroke();ctx.setLineDash([]);
   }
   // Connect all comparable logged values; hollow points still never qualify.
-  ctx.strokeStyle=palette.load;ctx.lineWidth=2.5;ctx.beginPath();
+  ctx.strokeStyle=palette.load;ctx.lineWidth=2.6;ctx.beginPath();
   let started=false;
   points.forEach((p,i)=>{
     if(!Number.isFinite(p.value))return;
@@ -409,7 +412,7 @@ function paintChart(){
   for(const [i,p] of points.entries()){
     if(!Number.isFinite(p.value))continue;
     ctx.beginPath();ctx.arc(x(i),y(p.value),selection===i?4:3,0,Math.PI*2);
-    ctx.fillStyle=p.unqualified?'#fffaf0':palette.load;ctx.fill();
+    ctx.fillStyle=p.unqualified?palette.surface:palette.load;ctx.fill();
     if(p.unqualified){ctx.lineWidth=1.5;ctx.stroke();}
   }
   if(!dates.length)return;
@@ -506,7 +509,7 @@ new ResizeObserver(paintChart).observe(chartWrap);
 $('utama')?.addEventListener('gym-view',e=>{if(e.detail==='dashboard')updateChart();});
 render();
 if($('anatomy')){
-  import('./anatomy.js?v=detail1').then(({mountAnatomy})=>{
+  import('./anatomy.js?v=hud1').then(({mountAnatomy})=>{
     const root=$('anatomy');
     anatomy=mountAnatomy({root,lifts:store.names,onSelect:name=>{
       chooseExercise(name);

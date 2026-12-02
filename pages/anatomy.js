@@ -83,7 +83,7 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
   }
   root.classList.add('anatomy-panel');
   const uid='anatomy-exercise';
-  root.innerHTML='<div class="anatomy-heading"><div><p class="anatomy-code">02.B / MUSCLE SELECT</p><h2>Muscle Map</h2></div><div class="anatomy-view" aria-label="Model view" role="group"><button type="button" data-view="front" aria-pressed="true">Front</button><button type="button" data-view="back" aria-pressed="false">Back</button></div></div><p class="anatomy-help">Tap a muscle or use the buttons, then choose an exercise to chart.</p><div class="anatomy-viewport"><canvas class="anatomy-model" aria-hidden="true"></canvas><svg class="anatomy-fallback" viewBox="33 5 134 280" aria-hidden="true"></svg><span class="anatomy-stage-label" aria-hidden="true">P1 / ANATOMY</span><span class="anatomy-current" aria-hidden="true"></span></div><div class="anatomy-controls" role="group" aria-label="Muscle groups"></div><div class="anatomy-detail-controls" role="group" aria-label="Muscle detail" hidden></div><form class="anatomy-results"><label for="'+uid+'">Exercises</label><div class="anatomy-exercise-control"><select id="'+uid+'"></select><button type="submit">View chart</button></div><p class="anatomy-emphasis"></p><p class="anatomy-status" role="status"></p></form>';
+  root.innerHTML='<div class="anatomy-heading"><div><p class="anatomy-code">03 / MUSCLE SELECT</p><h2>Muscle Map</h2></div><div class="anatomy-view" aria-label="Model view" role="group"><button type="button" data-view="front" aria-pressed="true">Front</button><button type="button" data-view="back" aria-pressed="false">Back</button></div></div><p class="anatomy-help">Tap a muscle or use the buttons, then choose an exercise to chart.</p><div class="anatomy-viewport"><canvas class="anatomy-model" aria-hidden="true"></canvas><svg class="anatomy-fallback" viewBox="33 5 134 280" aria-hidden="true"></svg><span class="anatomy-stage-label" aria-hidden="true">MODEL / ANATOMY</span><span class="anatomy-current" aria-hidden="true"></span></div><div class="anatomy-controls" role="group" aria-label="Muscle groups"></div><div class="anatomy-detail-controls" role="group" aria-label="Muscle detail" hidden></div><form class="anatomy-results"><label for="'+uid+'">Exercises</label><div class="anatomy-exercise-control"><select id="'+uid+'"></select><button type="submit">View chart</button></div><p class="anatomy-emphasis"></p><p class="anatomy-status" role="status"></p></form>';
   const q=s=>root.querySelector(s);
   const canvas=q('canvas');
   const viewport=q('.anatomy-viewport');
@@ -118,7 +118,7 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
     if(group){
       p.dataset.region=group;
       p.addEventListener('click',()=>choose(group,true));
-    }else p.setAttribute('fill','#bba0a0');
+    }else p.setAttribute('fill','#64666c');
     return p;
   }
   function drawFallback(){
@@ -192,28 +192,42 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
       const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
       renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
       renderer.outputColorSpace=T.SRGBColorSpace;
+      renderer.toneMapping=T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure=1.04;
       const scene=new T.Scene();
       const camera=new T.OrthographicCamera(-2,2,2,-2,.1,30);
       camera.position.set(0,2.83,8);
       camera.lookAt(0,2.37,0);
       const body=new T.Group();
       scene.add(body);
-      const clay=(color,emissive=0)=>new T.MeshStandardMaterial({color,roughness:.69,flatShading:true,emissive,emissiveIntensity:.25});
+      const clay=(color,emissive=0,emissiveIntensity=.12)=>new T.MeshStandardMaterial({
+        color,roughness:.72,metalness:.12,flatShading:true,emissive,emissiveIntensity
+      });
       const materials={
-        chest:clay(0xc3756a),shoulders:clay(0xc47d79),back:clay(0xad646d),arms:clay(0xb17c81),core:clay(0xae6370),
-        quads:clay(0xb17979),'glute-max':clay(0x9a687c),'hip-abductors':clay(0xc38683),hamstrings:clay(0x92627c),calves:clay(0x986786),
-        lats:clay(0xa97386),'mid-traps':clay(0xb37571),'upper-traps':clay(0xc78479),
-        'lower-traps':clay(0xae6579),erectors:clay(0xa66d76),'rear-delts':clay(0xc37c83)
+        chest:clay(0x5c5e63),shoulders:clay(0x56595d),back:clay(0x5a5c62),arms:clay(0x4b4e54),core:clay(0x626469),
+        quads:clay(0x53555b),'glute-max':clay(0x57595f),'hip-abductors':clay(0x626469),hamstrings:clay(0x4d5159),calves:clay(0x50535c),
+        lats:clay(0x5c5d64),'mid-traps':clay(0x69696e),'upper-traps':clay(0x5b5f68),
+        'lower-traps':clay(0x5b6067),erectors:clay(0x676a71),'rear-delts':clay(0x575a62)
       };
-      const hot=clay(0xdaf46c,0x80a21f),hovered=clay(0xf6bc82,0x9c613a),skin=clay(0x9c7b95),shade=clay(0x57445f),hair=clay(0x332841),shoe=clay(0x3d324e);
+      const hot=clay(0xff6c26,0xff4800,.55),hovered=clay(0xffa573,0xd65312,.25);
+      const skin=clay(0x62646a),shade=clay(0x30343a),hair=clay(0x31353c),shoe=clay(0x292d34);
       const ball=new T.SphereGeometry(1,12,8);
+      const wireGeometry=new T.WireframeGeometry(ball);
+      const wireNeutral=new T.LineBasicMaterial({color:0xc3c8ce,transparent:true,opacity:.11,depthWrite:false});
+      const wireHot=new T.LineBasicMaterial({color:0xffd4a7,transparent:true,opacity:.32,depthWrite:false});
+      const wireHover=new T.LineBasicMaterial({color:0xffddbc,transparent:true,opacity:.23,depthWrite:false});
       const barrel=new T.CylinderGeometry(1,1,1,12,1);
       const pickable=[];
       const add=(geometry,material,x,y,z,sx,sy,sz,rotation,part,container=body)=>{
         const node=new T.Mesh(geometry,material);
         node.position.set(x,y,z);node.scale.set(sx,sy,sz);
         if(rotation)node.rotation.set(...rotation);
-        if(part){node.userData.part=part;pickable.push(node);}
+        if(part){
+          node.userData.part=part;pickable.push(node);
+          const trace=new T.LineSegments(wireGeometry,wireNeutral);
+          trace.scale.setScalar(1.003);trace.renderOrder=2;
+          node.userData.trace=trace;node.add(trace);
+        }
         container.add(node);return node;
       };
       const oval=(x,y,z,sx,sy,sz,material,part,rz=0,rx=0)=>add(ball,material,x,y,z,sx,sy,sz,[rx,0,rz],part);
@@ -258,12 +272,25 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
         oval(.343*side,.405,.116,.151,.117,.286,shoe,null,-.09*side);
         oval(.344*side,.405,.186,.125,.040,.210,hair);
       }
-      const plinth=add(barrel,clay(0x6e5b83),0,.29,0,1.04,.12,.67,null,null,scene);
-      const ring=add(new T.TorusGeometry(1.03,.014,7,32),new T.MeshBasicMaterial({color:0xd3ef70}),0,.351,0,1,1,.66,[-Math.PI/2,0,0],null,scene);
+      const plinth=add(barrel,clay(0x414750),0,.29,0,1.04,.12,.67,null,null,scene);
+      const ring=add(new T.TorusGeometry(1.03,.014,7,32),new T.MeshBasicMaterial({color:0xff7133,toneMapped:false}),0,.351,0,1,1,.66,[-Math.PI/2,0,0],null,scene);
       ring.scale.y=.66; plinth.receiveShadow=false;
-      scene.add(new T.HemisphereLight(0xf8e1c1,0x756286,2.10));
-      const key=new T.DirectionalLight(0xffdcc0,2.3);key.position.set(3,4,5);scene.add(key);
-      const rim=new T.DirectionalLight(0xc1abff,2.2);rim.position.set(-3,4,-3);scene.add(rim);
+      // Stage calibration marks are separate from the click targets.
+      const guideVertices=[];
+      const segment=(x,y,z,x2,y2,z2)=>guideVertices.push(x,y,z,x2,y2,z2);
+      for(const side of [-1,1]){
+        const x=1.14*side, z=-.34;
+        segment(x,.51,z,x,4.61,z);
+        for(let i=0;i<=16;i++){
+          const y=.55+i*.25;
+          segment(x,y,z,x-side*(i%4===0?.11:.05),y,z);
+        }
+      }
+      const guideGeometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(guideVertices,3));
+      scene.add(new T.LineSegments(guideGeometry,new T.LineBasicMaterial({color:0xec9b65,transparent:true,opacity:.28,toneMapped:false})));
+      scene.add(new T.HemisphereLight(0xf2f3f4,0x494f60,2.0));
+      const key=new T.DirectionalLight(0xfff1e4,2.10);key.position.set(3,4,5);scene.add(key);
+      const rim=new T.DirectionalLight(0xc9d2de,1.95);rim.position.set(-3,4,-3);scene.add(rim);
       const motion=matchMedia('(prefers-reduced-motion: reduce)');
       const ray=new T.Raycaster(),pointer=new T.Vector2();
       let over=null,frame=0,onscreen=false,angle=.10,w=0,h=0,lastW,lastH;
@@ -280,7 +307,9 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
         body.rotation.y=angle;
         for(const mesh of pickable){
           const part=mesh.userData.part;
-          mesh.material=isSelected(part)?hot:part===over?hovered:materials[part];
+          const selected=isSelected(part);
+          mesh.material=selected?hot:part===over?hovered:materials[part];
+          mesh.userData.trace.material=selected?wireHot:part===over?wireHover:wireNeutral;
         }
         renderer.render(scene,camera);
         viewport.dataset.render='3d';
@@ -292,7 +321,9 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
       display.observe(viewport);
       render3D=schedule;
       function hit(event){
+        if(viewport.dataset.render!=='3d')return null;
         const r=canvas.getBoundingClientRect();
+        if(!r.width||!r.height)return null;
         pointer.set(((event.clientX-r.left)/r.width)*2-1,-((event.clientY-r.top)/r.height)*2+1);
         ray.setFromCamera(pointer,camera);
         return ray.intersectObjects(pickable,false)[0]?.object.userData.part || null;
@@ -315,3 +346,4 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
   }
   return {setLifts(next){activeLifts=[...next];render();}};
 }
+

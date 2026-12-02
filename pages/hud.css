@@ -1,0 +1,153 @@
+/* Simulation HUD: a light instrument chassis with dark display surfaces. */
+body.simulation-hud {
+  --bg:#f2ece3; --paper:#fffaf3; --ink:#211c19; --muted:#62554d;
+  --line:#cfc0b1; --accent:#a83a0c; --focus:#a83a0c;
+  --hud-orange:#ff7b28; --hud-orange-ink:#9b310a; --hud-orange-wash:#ffe1c9;
+  --hud-tint:#f6ede2; --hud-screen:#211b18; --hud-signal:#ff812e;
+  --hud-target:#ffd5a5;
+  background-color:var(--bg);
+  background-image:linear-gradient(90deg,#b6804b0b 1px,transparent 1px),linear-gradient(#b6804b0b 1px,transparent 1px);
+  background-size:32px 32px;
+}
+.simulation-hud .rail {
+  min-height:58px; background:#241d19; color:#fff9f0; border:0;
+  border-bottom:3px solid var(--hud-orange);
+}
+.simulation-hud .compact-brand{color:#fff9f0;font-size:.98rem}
+.simulation-hud .compact-brand a{gap:9px}
+.simulation-hud .compact-brand .hud-insignia{
+  width:31px;height:29px;color:#251914;background:var(--hud-orange);border:0;
+  clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%);
+}
+.simulation-hud .hud-insignia svg{width:22px;height:22px}
+.simulation-hud .compact-brand small{
+  color:#ffbe91;font-size:.65rem;padding-left:9px;border-left:1px solid #6d5140;
+  letter-spacing:.07em;
+}
+.simulation-hud .rail nav a{color:#e8dace;box-shadow:none;font-size:.73rem}
+.simulation-hud .rail nav a:hover,.simulation-hud .rail nav a:focus-visible{background:#473329;color:#fff}
+.simulation-hud .rail nav a[aria-current]{background:var(--hud-orange);color:#261811;border-color:var(--hud-orange);box-shadow:none}
+.simulation-hud .rail nav a:focus-visible,.simulation-hud .compact-brand a:focus-visible{outline:2px solid #ffd5a5}
+.simulation-hud .rail .hud-source-tag{color:#f2bd95;font-size:.68rem}
+.simulation-hud .compact-overview {
+  min-height:41px;gap:5px 0;border:1px solid var(--line);border-left:3px solid var(--accent);
+  background:var(--paper);padding:0 11px;
+}
+.simulation-hud .compact-overview>div:not(.compact-source){
+  padding:0 clamp(8px,1.15vw,18px);border-right:1px solid var(--line);
+}
+.simulation-hud .compact-overview>div:first-child{padding-left:0}
+.simulation-hud .compact-overview .metric{color:var(--hud-orange-ink);font-size:1.08rem}
+.simulation-hud .compact-source{padding-left:7px}
+.simulation-hud .card {
+  border-radius:0;box-shadow:none;
+  background-color:var(--paper);border:1px solid var(--line);
+}
+.simulation-hud .compact-grid>.card {
+  border-top:2px solid var(--hud-orange);
+  box-shadow:0 3px 8px #49250d0a;
+}
+.simulation-hud .compact-grid .compact-chart{border-top-color:#bf440d}
+.simulation-hud .compact-chart-heading,.simulation-hud .compact-filter-head{margin-bottom:10px}
+.simulation-hud .hud-channel,.simulation-hud .anatomy-code,.simulation-hud .arc-section-label,.simulation-hud .goal-eyebrow{
+  margin:0 0 4px;color:var(--hud-orange-ink);
+  font:800 .66rem/1.18 var(--mono,monospace);letter-spacing:.105em;
+}
+.simulation-hud .compact-exercise-name{
+  font-size:clamp(1.1rem,1.5vw,1.54rem);letter-spacing:-.045em;line-height:1.08;margin-bottom:8px;
+}
+.simulation-hud .compact-metrics div{background:var(--hud-tint);border-color:#e3d3c3;border-left:2px solid #c8ae9a}
+.simulation-hud .compact-metrics div:first-child{background:var(--hud-orange-wash);border-color:#e8b495;border-left:2px solid #ad3f13}
+.simulation-hud .compact-metrics dd{font-size:clamp(.76rem,1.1vw,1rem);line-height:1.21}
+.simulation-hud .compact-legend{margin-top:6px}
+.simulation-hud .key-load::before{color:#c05218}
+.simulation-hud .key-goal::before{color:#9e5a21}
+.simulation-hud .key-open::before{border-color:#9e5a21}
+.simulation-hud .compact-plot{
+  background-color:var(--hud-screen);
+  background-image:linear-gradient(90deg,#ffb88610 1px,transparent 1px);
+  background-size:32px 100%;
+  border:1px solid #4e392b;border-left:3px solid #cc5b21;
+}
+.simulation-hud .compact-chart .compact-readout{
+  padding:4px 7px;background:var(--hud-tint);border-left:2px solid var(--hud-orange);
+}
+.simulation-hud .compact-forecast{color:var(--hud-orange-ink);font-weight:650}
+.simulation-hud select,.simulation-hud input,.simulation-hud button{
+  background-color:#fffdf7;border-color:#c7b4a3;border-radius:2px;
+}
+.simulation-hud .compact-chart-tools button,.simulation-hud .anatomy-exercise-control button{
+  background-color:#a83a0c;color:white;border-color:#a83a0c;
+}
+.simulation-hud .exercise-finder .finder-filters{grid-template-columns:1fr}
+.simulation-hud .exercise-finder .finder-list{border-color:var(--line)}
+.simulation-hud .exercise-finder .finder-list li+li{border-color:#eaded1}
+.simulation-hud .exercise-finder .finder-list button:hover{background:#f8ecdf}
+.simulation-hud .exercise-finder .finder-list button[aria-pressed=true]{
+  color:#341c0d;background:var(--hud-orange-wash);font-weight:800;box-shadow:inset 3px 0 #a83a0c;
+}
+.simulation-hud .finder-tag{background:#eedcc9;color:#532c16}
+.simulation-hud .finder-tag.finder-no-data{background:#ede6de;color:#51433a}
+.simulation-hud #anatomy{--a-ink:var(--ink);--a-muted:var(--muted);--a-accent:var(--accent);--a-lime:var(--hud-orange-wash)}
+.simulation-hud .anatomy-viewport{
+  background-color:var(--hud-screen);border-color:#4e392b;
+  background-image:radial-gradient(ellipse at 50% 90%,#75442e99,transparent 68%),linear-gradient(#ffb88622 1px,transparent 1px),linear-gradient(90deg,#ffb88622 1px,transparent 1px);
+  background-size:auto,22px 22px,22px 22px;
+}
+.simulation-hud .anatomy-viewport::before,.simulation-hud .anatomy-viewport::after{
+  content:"";position:absolute;width:13px;height:13px;top:8px;z-index:1;pointer-events:none;border-top:1px solid #d98d5b;
+}
+.simulation-hud .anatomy-viewport::before{left:8px;border-left:1px solid #d98d5b}
+.simulation-hud .anatomy-viewport::after{right:8px;border-right:1px solid #d98d5b}
+.simulation-hud .anatomy-fallback [data-region]{fill:#9c7057;stroke:#312016}
+.simulation-hud .anatomy-fallback [data-region]:hover,.simulation-hud .anatomy-fallback [data-region][data-active=true]{fill:var(--hud-orange);stroke:#4d230e}
+.simulation-hud .anatomy-current{color:#ffb174}
+.simulation-hud .anatomy-panel button[aria-pressed=true]{border-color:#b34e21;box-shadow:inset 0 -2px #b34e21}
+.simulation-hud .anatomy-detail-controls{background:var(--hud-tint);border-color:#b64a21}
+.simulation-hud .anatomy-panel .anatomy-emphasis{color:var(--muted)}
+.simulation-hud .archive-chevron{background:var(--hud-orange-wash);box-shadow:none}
+.simulation-hud .archive-exercise-head{background:var(--hud-tint)}
+.simulation-hud .workout-archive .archive-session[open]{background:#fff5e7}
+.simulation-hud .goal-console .goal-head{border-color:#b84b20}
+.simulation-hud .goal-console .goal-private{background:var(--hud-orange-wash);border-color:#bc744d;box-shadow:none}
+.simulation-hud .goal-console .goal-profile,
+.simulation-hud .goal-console .goal-card{box-shadow:none}
+.simulation-hud .goal-console .goal-profile-main{background:#f9ebdd}
+.simulation-hud .goal-console .goal-overall,.simulation-hud .goal-console .goal-prime-list li{
+  background:var(--hud-tint);border-left-color:#b54a1d;
+}
+.simulation-hud .goal-console .goal-pillars dt,.simulation-hud .goal-console .goal-progress-text{color:#8e3b1b}
+.simulation-hud .goal-console .goal-track::-webkit-progress-value{background:#b54515}
+.simulation-hud .goal-console .goal-track::-moz-progress-bar{background:#b54515}
+@media (min-width:681px) and (max-height:760px){
+  .simulation-hud .compact-plot{height:clamp(225px,42dvh,390px)}
+}
+@media (max-width:970px){.simulation-hud .compact-brand small{display:none}}
+@media (max-width:680px){
+  .simulation-hud .rail{min-height:52px}
+  .simulation-hud .rail .hud-source-tag{display:none}
+  .simulation-hud .compact-brand{font-size:.8rem}
+  .simulation-hud .compact-brand .hud-insignia{width:24px;height:23px}
+  .simulation-hud .hud-insignia svg{width:17px;height:17px}
+  .simulation-hud .rail nav{gap:3px}
+  .simulation-hud .rail nav a{font-size:.66rem}
+  .simulation-hud .compact-overview{min-height:35px}
+  .simulation-hud .compact-overview>div:not(.compact-source){padding-inline:7px}
+  .simulation-hud .compact-overview>div:first-child{padding-left:0}
+  .simulation-hud .compact-overview .metric{font-size:.88rem}
+  .simulation-hud .compact-overview>div:nth-child(3){border:0}
+  .simulation-hud .compact-chart-tools button{min-height:38px}
+  .simulation-hud .compact-grid.filters-open>.compact-filters{box-shadow:0 10px 35px #2d1b1566}
+}
+@media (max-width:350px){
+  .simulation-hud .compact-brand .hud-insignia{display:none}
+  .simulation-hud .compact-chart .compact-readout{padding-block:3px}
+}
+/* The finder module loads after the theme, so keep HUD states specific. */
+body.simulation-hud .compact-grid .exercise-finder{padding:0;background:transparent;border:0}
+body.simulation-hud .compact-grid .finder-list button:hover{background:#f8ecdf}
+body.simulation-hud .compact-grid .finder-list button[aria-pressed=true]{
+  color:#341c0d;background:var(--hud-orange-wash);font-weight:800;box-shadow:inset 3px 0 #a83a0c;
+}
+body.simulation-hud .compact-grid .finder-tag{background:#eedcc9;color:#532c16}
+body.simulation-hud .compact-grid .finder-no-data{background:#ede6de;color:#51433a}
