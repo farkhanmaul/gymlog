@@ -118,8 +118,10 @@ export function mountGoals({root,workouts=[]}){
   const headings=element('div');
   const title=element('h2','','Goals & Progress');title.id='goal-console-title';
   headings.append(element('p','goal-eyebrow','04 / GOAL TERMINAL'),title);
-  header.append(headings,element('span','goal-private','LOCAL ONLY'));
-  const privacy=element('p','goal-privacy','Private to this browser profile. Goals and measurements are not sent to a server or included in the public workout snapshot.');
+  const visibility=element('span','goal-private','LOCAL ONLY');
+  header.append(headings,visibility);
+  const privacy=element('p','goal-privacy','Imported goals and measurements stay in this browser.');
+  let sharedGoals=null, localOverride=false;
   const profile=element('div','goal-profile');
   const tools=element('div','goal-tools');
   const load=element('label','goal-import');
@@ -136,7 +138,10 @@ export function mountGoals({root,workouts=[]}){
   const exportBtn=button('Export my goals',()=>download(data,'gym-log-private-goals.json'));
   const clearBtn=button('Clear this browser',()=>{
     if(!confirm('Remove all goal definitions and measurements from this browser? This does not change your workout history.')) return;
-    try{localStorage.removeItem(key);data=empty();render();status.textContent='Private goals cleared.';}
+    try{
+      localStorage.removeItem(key); localOverride=false; data=sharedGoals??empty(); render();
+      status.textContent=sharedGoals?'Local changes cleared. Showing published targets.':'Private goals cleared.';
+    }
     catch{status.textContent='This browser blocked removal.';}
   });
   tools.append(load,button('Download template',()=>download(template,'gym-log-goals-template.json')),exportBtn,clearBtn);
@@ -156,11 +161,11 @@ export function mountGoals({root,workouts=[]}){
   let data=empty();
   try{
     const saved=localStorage.getItem(key);
-    if(saved) data=normalizeGoals(JSON.parse(saved));
+    if(saved){data=normalizeGoals(JSON.parse(saved));localOverride=true;}
   }catch{status.textContent='Saved goals could not be loaded in this browser.';}
   let stored=true;
   function save(next){
-    data=next;
+    data=next; localOverride=true;
     try{localStorage.setItem(key,JSON.stringify(next));stored=true;}
     catch{stored=false;}
   }
@@ -171,7 +176,7 @@ export function mountGoals({root,workouts=[]}){
     if(file.size>256*1024){status.textContent='Use a JSON file no larger than 256 KB.';return;}
     try{
       const next=normalizeGoals(JSON.parse(await file.text()));
-      if(data.goals.length&&!confirm('Replace the private goals in this browser? Export first if you want a backup.')) return;
+      if(localOverride&&data.goals.length&&!confirm('Replace the private goals in this browser? Export first if you want a backup.')) return;
       save(next);render();
       status.textContent='Imported '+next.goals.length+' goals. '+(stored?'Saved only in this browser.':'Browser storage is blocked; changes last until this page closes.');
     }catch(err){status.textContent='Could not import the file. '+err.message;}
@@ -257,7 +262,12 @@ export function mountGoals({root,workouts=[]}){
       if(description) profile.append(element('p','',description));
     }
     profile.hidden=!profile.hasChildNodes();
-    filter.hidden=exportBtn.hidden=clearBtn.hidden=data.goals.length===0;
+    visibility.textContent=sharedGoals&&!localOverride?'PUBLIC TARGETS':'LOCAL ONLY';
+    privacy.textContent=sharedGoals
+      ? 'Published targets are visible to everyone. Any edits, imports, and manually entered measurements stay in this browser.'
+      : 'Imported goals and measurements stay in this browser.';
+    filter.hidden=exportBtn.hidden=data.goals.length===0;
+    clearBtn.hidden=!localOverride;
     results.replaceChildren();
     if(!data.goals.length){
       const start=element('div','goal-empty');
@@ -285,4 +295,13 @@ export function mountGoals({root,workouts=[]}){
     }
   }
   render();
+  // Optional static defaults. Never upload local data or send it in this request.
+  fetch(new URL('./published-goals.json',import.meta.url),{credentials:'omit'})
+    .then(response=>response.ok?response.json():null)
+    .then(payload=>{
+      if(!payload) return;
+      sharedGoals=normalizeGoals(payload);
+      if(!localOverride) data=sharedGoals;
+      render();
+    }).catch(()=>{ /* The local-only tracker remains usable. */ });
 }
