@@ -1,29 +1,41 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 const code=readFileSync(new URL('../pages/goals.js',import.meta.url),'utf8');
-const {goalProgress,bestGoalMeasurement,normalizeGoals}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
-test('reports baseline progress separately from proportion of target',()=>{
- const g={direction:'increase',target:20};
- assert.equal(goalProgress(g,12).value,null);
- assert.equal(goalProgress({...g,baseline:10},15).value,50);
- assert.match(goalProgress({...g,proportionToTarget:true},12).label,/60% of target/);
- assert.equal(goalProgress({...g,proportionToTarget:true},12).value,60);
+const {goalProgress,bestGoalMeasurement,normalizeGoals,summarizeGoalProgress}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+test('scores measured increasing, decreasing, range, and milestone goals without a baseline',()=>{
+ assert.equal(goalProgress({direction:'increase',target:20},12).value,60);
+ assert.equal(goalProgress({direction:'increase',target:20},21).value,100);
+ assert.equal(goalProgress({direction:'decrease',target:20},25).value,80);
+ assert.equal(goalProgress({direction:'range',min:80,max:84},72).value,90);
+ assert.equal(goalProgress({direction:'range',min:80,max:84},105).value,80);
+ assert.equal(goalProgress({direction:'range',min:80,max:84},80).value,100);
+ assert.equal(goalProgress({direction:'milestone',completed:true}).value,100);
+ assert.equal(goalProgress({direction:'milestone',completed:false}).value,0);
+ assert.equal(goalProgress({direction:'milestone'}).value,null);
 });
-test('does not treat equality as meeting a strict threshold',()=>{
- const g={direction:'decrease',target:80,strict:true,baseline:100};
- assert.notEqual(goalProgress(g,80).value,100);
- assert.equal(goalProgress(g,79.9).value,100);
+test('scores only recorded results including zero and does not round unmet goals up to 100',()=>{
+ const score=goalProgress({direction:'decrease',target:80,strict:true},80);
+ assert.equal(score.label,'99.9% of target');
+ assert.equal(goalProgress({direction:'increase',target:20},undefined).value,null);
+ assert.deepEqual(summarizeGoalProgress([{value:null},{value:80},{value:0}]),{count:2,value:40});
+ assert.deepEqual(summarizeGoalProgress([{value:null}]),{count:0,value:null});
 });
-test('only qualifies exact exercise names and non-warmup sets meeting the rep count',()=>{
+test('takes reps from the same best non-warm-up set, not another set',()=>{
  const source={exercise:'Sample Press',metric:'load',repsAtLeast:8};
  const workouts=[{date:'2026-01-01T00:00:00Z',ex:[
-  {name:'Sample Press',s:[[50,6,'normal'],[40,8,'normal'],[90,8,'warmup']]},
+  {name:'Sample Press',s:[[50,6,'normal'],[40,8,'normal'],[40,9,'normal'],[30,16,'normal'],[90,8,'warmup']]},
   {name:'Sample Press (Alternative)',s:[[65,10,'normal']]}]}];
- assert.equal(bestGoalMeasurement(workouts,source)?.value,40);
+ assert.deepEqual(bestGoalMeasurement(workouts,source),{value:40,reps:9,date:workouts[0].date});
 });
-test('imports a large categorized profile without measurements',()=>{
- const goals=Array.from({length:201},(_,i)=>({id:'Goal-'+i,label:'Goal '+i,category:'Category '+i%22,direction:'increase',target:50}));
- assert.equal(normalizeGoals({version:1,goals}).goals.length,201);
- assert.equal(goalProgress(goals[0],undefined).value,null);
+test('scores the published profile from its corresponding public snapshot',()=>{
+ const docs=normalizeGoals(JSON.parse(readFileSync(new URL('../pages/published-goals.json',import.meta.url),'utf8')));
+ const html=readFileSync(new URL('../pages/index.html',import.meta.url),'utf8');
+ const {workouts}=JSON.parse(html.match(/<script type="application\/json" id="hevy-data">(.*?)<\/script>/s)[1]);
+ const scores=docs.goals.map(g=>goalProgress(g,g.current??bestGoalMeasurement(workouts,g.source)?.value));
+ const summary=summarizeGoalProgress(scores);
+ assert.ok(docs.goals.length>0);
+ assert.equal(summary.count,scores.filter(s=>Number.isFinite(s.value)).length);
+ assert.ok(summary.value>0&&summary.value<100);
+ console.log('Overall '+summary.value.toFixed(1)+'% ('+summary.count+' of '+scores.length+' scored)');
 });

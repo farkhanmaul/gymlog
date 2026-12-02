@@ -470,7 +470,7 @@ if($('log') && document.body.classList.contains('arcade')){
   }).catch(()=>{ /* The English session list remains available. */ });
 }
 if($('goals')){
-  import('./goals.js').then(({mountGoals})=>mountGoals({root:$('goals'),workouts})).catch(()=>{
+  import('./goals.js?v=readonly').then(({mountGoals})=>mountGoals({root:$('goals'),workouts})).catch(()=>{
     const msg=$('goals').querySelector('[role=status]');
     if(msg) msg.textContent='The goal tracker could not load. Reload to try again.';
   });
