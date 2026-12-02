@@ -225,8 +225,8 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
       const ball=new T.SphereGeometry(1,12,8);
       const wireGeometry=new T.WireframeGeometry(ball);
       const wireNeutral=new T.LineBasicMaterial({color:0xc3c8ce,transparent:true,opacity:.11,depthWrite:false});
-      const wireHot=new T.LineBasicMaterial({color:0xd0a9ff,transparent:true,opacity:.42,depthWrite:false});
-      const wireHover=new T.LineBasicMaterial({color:0xdcc6f5,transparent:true,opacity:.27,depthWrite:false});
+      const wireHot=new T.LineBasicMaterial({color:0x0d86f5,transparent:true,opacity:.42,depthWrite:false});
+      const wireHover=new T.LineBasicMaterial({color:0x70b4ef,transparent:true,opacity:.27,depthWrite:false});
       const barrel=new T.CylinderGeometry(1,1,1,12,1);
       const pickable=[];
       const add=(geometry,material,x,y,z,sx,sy,sz,rotation,part,container=body)=>{
@@ -284,7 +284,7 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
         oval(.344*side,.405,.186,.125,.040,.210,hair);
       }
       const plinth=add(barrel,clay(0x414750),0,.29,0,1.04,.12,.67,null,null,scene);
-      const ring=add(new T.TorusGeometry(1.03,.014,7,32),new T.MeshBasicMaterial({color:0xb587ff,toneMapped:false}),0,.351,0,1,1,.66,[-Math.PI/2,0,0],null,scene);
+      const ring=add(new T.TorusGeometry(1.03,.014,7,32),new T.MeshBasicMaterial({color:0x2584dc,toneMapped:false}),0,.351,0,1,1,.66,[-Math.PI/2,0,0],null,scene);
       ring.scale.y=.66; plinth.receiveShadow=false;
       // Stage calibration marks are separate from the click targets.
       const guideVertices=[];
@@ -298,10 +298,10 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
         }
       }
       const guideGeometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(guideVertices,3));
-      scene.add(new T.LineSegments(guideGeometry,new T.LineBasicMaterial({color:0xbd99ee,transparent:true,opacity:.28,toneMapped:false})));
+      scene.add(new T.LineSegments(guideGeometry,new T.LineBasicMaterial({color:0x8bb0cf,transparent:true,opacity:.28,toneMapped:false})));
       scene.add(new T.HemisphereLight(0xf2f3f4,0x494f60,2.0));
-      const key=new T.DirectionalLight(0xf5ecff,2.10);key.position.set(3,4,5);scene.add(key);
-      const rim=new T.DirectionalLight(0xd6c7fb,1.95);rim.position.set(-3,4,-3);scene.add(rim);
+      const key=new T.DirectionalLight(0xf2f8ff,2.10);key.position.set(3,4,5);scene.add(key);
+      const rim=new T.DirectionalLight(0xc4def7,1.95);rim.position.set(-3,4,-3);scene.add(rim);
       const motion=matchMedia('(prefers-reduced-motion: reduce)');
       const ray=new T.Raycaster(),pointer=new T.Vector2();
       let over=null,frame=0,onscreen=false,angle=.10,w=0,h=0,lastW,lastH;

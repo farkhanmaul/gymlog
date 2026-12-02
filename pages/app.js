@@ -23,14 +23,16 @@ function mountArcade(){
   const dashboard=main?.querySelector('#ringkasan');
   if(!dashboard||main.classList.contains('compact-main'))return;
   document.documentElement.lang='en';
-  document.title='Gym Log | Simulation HUD';
-  document.body.classList.add('arcade','compact-gym','simulation-hud');
+  document.title='Gym Log | Training Workspace';
+  document.body.classList.add('arcade','compact-gym','simulation-hud','design-workspace');
   const sheet=document.createElement('link');
   sheet.rel='stylesheet';sheet.href=new URL('./dashboard.css?v=detail1',location.href);document.head.append(sheet);
   const hud=document.createElement('link');
   hud.rel='stylesheet';hud.href=new URL('./hud.css?v=wide1',location.href);document.head.append(hud);
+  const theme=document.createElement('link');
+  theme.rel='stylesheet';theme.href=new URL('./workspace.css?v=1',location.href);document.head.append(theme);
   const favicon=document.createElement('link');
-  favicon.rel='icon';favicon.type='image/svg+xml';favicon.href=new URL('./favicon.svg?v=violet1',location.href);document.head.append(favicon);
+  favicon.rel='icon';favicon.type='image/svg+xml';favicon.href=new URL('./favicon.svg?v=workspace1',location.href);document.head.append(favicon);
   main.classList.add('arcade-main','compact-main');
   main.id='utama';
   const mast=main.querySelector('.mast');
@@ -40,7 +42,7 @@ function mountArcade(){
   if(!header||!nav)return;
   const brand=document.createElement('h1');
   brand.className='compact-brand';
-  brand.innerHTML='<a href="#progres" aria-label="Gym Log dashboard"><span aria-hidden="true" class="hud-insignia"><svg viewBox="0 0 24 24" focusable="false"><path d="M2 12h3m14 0h3M8 12h8M5 7h3v10H5zM16 7h3v10h-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><b>GYM LOG</b><small>SIMULATION HUD</small></a>';
+  brand.innerHTML='<a href="#progres" aria-label="Gym Log dashboard"><span aria-hidden="true" class="hud-insignia"><svg viewBox="0 0 24 24" focusable="false"><path d="M2 12h3m14 0h3M8 12h8M5 7h3v10H5zM16 7h3v10h-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><b>GYM LOG</b><small>TRAINING WORKSPACE</small></a>';
   header.querySelector('.logo')?.replaceWith(brand);
   nav.innerHTML='<a href="#progres">Dashboard</a><a class="compact-muscles-link" href="#anatomy">Muscles</a><a href="#log">History</a><a href="#measurements" aria-label="Measurements"><span class="scan-nav-wide">Measurements</span><span class="scan-nav-short" aria-hidden="true">Scans</span></a>';
   nav.setAttribute('aria-label','Gym Log navigation');
@@ -67,7 +69,7 @@ function mountArcade(){
   chartCard.querySelector('h2').textContent='Exercise progress';
   const filters=document.createElement('aside');
   filters.id='exercise-panel'; filters.className='card compact-filters';
-  filters.innerHTML='<div class="compact-filter-head"><div><p class="hud-channel">01 / LIFT INDEX</p><h2>Exercises</h2></div><button type="button" id="close-exercises" aria-label="Close exercise filters">✕</button></div><div id="exercise-mount"></div>';
+  filters.innerHTML='<div class="compact-filter-head"><div><p class="hud-channel">WORKSPACE / LIBRARY</p><h2>Exercises</h2></div><button type="button" id="close-exercises" aria-label="Close exercise filters">✕</button></div><div id="exercise-mount"></div>';
   progress.prepend(filters);
   const tools=document.createElement('div');
   tools.className='compact-chart-tools';
@@ -76,7 +78,7 @@ function mountArcade(){
   const titleBar=document.createElement('div');
   titleBar.className='compact-chart-heading';
   chartCard.prepend(titleBar);
-  const channel=document.createElement('p');channel.className='hud-channel';channel.textContent='02 / TRAINING TELEMETRY';
+  const channel=document.createElement('p');channel.className='hud-channel';channel.textContent='WORKSPACE / PROGRESS';
   const chartTitle=document.createElement('div');chartTitle.append(channel,chartCard.querySelector('h2'));titleBar.append(chartTitle,tools);
   const closeFilters=(moveFocus=false)=>{
     progress.classList.remove('filters-open');
@@ -242,7 +244,7 @@ const liftPicker=$('lift'), canvas=$('chart'), chartWrap=canvas.parentElement;
 const goalSelect=$('chartGoalSelect'), goalSummary=$('chartGoalSummary');
 const goalControl=$('chartGoalControl'), chartRows=$('chartRows');
 let points=[],goalContext=null,geometry=null,selection=-1,lastGoalLift='',chosenGoal=0;
-const palette={load:'#b587ff',goal:'#eedbff',grid:'#58426e',ink:'#f0e4fc',surface:'#20162f',cursor:'#af97c7'};
+const palette={load:'#0869dc',goal:'#a6441a',grid:'#e2e8f0',ink:'#4b5563',surface:'#fbfdff',cursor:'#8295ac'};
 const unit=(n,u)=>Number.isFinite(n)?chartNumber.format(n)+' '+u:'—';
 const repsLabel=n=>unit(n,n===1?'rep':'reps');
 const endurance=metric=>metric==='durationSeconds'||metric==='distanceMeters';
@@ -519,7 +521,7 @@ new ResizeObserver(paintChart).observe(chartWrap);
 $('utama')?.addEventListener('gym-view',e=>{if(e.detail==='dashboard')updateChart();});
 render();
 if($('anatomy')){
-  import('./anatomy.js?v=clear1').then(({mountAnatomy})=>{
+  import('./anatomy.js?v=workspace1').then(({mountAnatomy})=>{
     const root=$('anatomy');
     anatomy=mountAnatomy({root,lifts:store.names,onSelect:name=>{
       chooseExercise(name);
