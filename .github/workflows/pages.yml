@@ -22,6 +22,7 @@ jobs:
         run: |
           node --check pages/app.js
           node --check pages/local.js
+          node --test scripts/check-dashboard-data.test.mjs
           node --input-type=module --check < pages/scene.js
       - uses: actions/configure-pages@v5
         with:

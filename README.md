@@ -1,7 +1,7 @@
 # Gym Log
 
-Dashboard statis dengan visual Three.js dan grafik latihan. GitHub Actions memeriksa JavaScript dan menerbitkan direktori `pages/`.
+Dashboard statis dengan visual Three.js dan grafik latihan. Versi GitHub Pages membaca snapshot Hevy yang sudah tertanam di halaman; tidak ada impor, login, atau sinkronisasi otomatis untuk versi publik. Jangan menambahkan riwayat baru ke snapshot publik tanpa izin.
 
-Di Settings → Pages, pilih GitHub Actions sebagai sumber deployment. Workflow berjalan saat push ke `main` dan bisa dijalankan dari tab Actions.
+Pilihan periode di Ikhtisar dan Progres mengatur seluruh dashboard. Grafik menunjukkan beban tertinggi (atau bantuan terendah) per sesi; kartu min/max mencakup semua set non-pemanasan dalam periode tersebut. Grafik mendukung sentuhan, keyboard, dan tampilan data per sesi.
 
-Impor snapshot JSON untuk membuka riwayat latihan. File program dan target berformat TXT bisa dibuka di tab Program & target. File yang diimpor diproses di browser dan perlu dibuka kembali setelah refresh.
+Di Settings → Pages, pilih GitHub Actions sebagai sumber deployment. Workflow memeriksa JavaScript dan menerbitkan direktori `pages/` saat push ke `main`; workflow juga bisa dijalankan dari tab Actions.

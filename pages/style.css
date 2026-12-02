@@ -61,3 +61,15 @@ summary time{color:var(--muted);margin-left:8px;font-weight:400;font-size:.875re
 .goal dt{font-weight:620}
 .goal dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:700px){.shell{padding-inline:15px}.top{gap:14px;min-height:59px}nav{gap:12px}nav a{font-size:.82rem}main{padding-block:27px 38px}.charts{grid-template-columns:1fr}.cards{gap:6px}.card{padding:13px}.cards .card{font-size:.84rem}.goal dl div{grid-template-columns:1fr;gap:2px}.plan-panel td:last-child{width:33%}}
+
+/* Keep chart controls and interaction cues together at the Progres anchor. */
+.chart-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.chart-controls select{width:100%}
+.chart-note,.chart-selection{font-size:.84rem}
+.chart-selection{min-height:1.3em;color:var(--ink);font-variant-numeric:tabular-nums}
+.chart-data{margin-top:9px;border-top:1px solid var(--line);font-size:.9rem}
+.chart-data summary{padding:10px 0}
+.chart-data table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+.chart-data th,.chart-data td{border-bottom:1px solid var(--line);padding:6px}
+.chart-data th:last-child,.chart-data td:last-child{text-align:right}
+@media(max-width:1000px){.chart-controls{grid-template-columns:minmax(0,1fr)}}

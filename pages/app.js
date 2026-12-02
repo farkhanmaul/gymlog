@@ -1,22 +1,46 @@
+const jakartaDay = new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Jakarta'});
+
+function workoutsInPeriod(workouts, period, now = Date.now()){
+  if(period === 'all') return workouts;
+  const end = jakartaDay.format(now);
+  // Treat the local date as a day number so the window includes today and
+  // the previous N−1 Jakarta calendar days, regardless of browser timezone.
+  const start = new Date(Date.parse(end) - (Number(period)-1)*86400000).toISOString().slice(0,10);
+  return workouts.filter(workout => {
+    const timestamp = Date.parse(workout.date);
+    if(!Number.isFinite(timestamp)) return false;
+    const date = jakartaDay.format(timestamp);
+    return date >= start && date <= end;
+  });
+}
+
+function isWorkingWeight(set){
+  return Number.isFinite(set[0]) && set[2] !== 'warmup';
+}
+
 function renderDashboard(workoutData, workoutSyncedAt){
 const $ = id => document.getElementById(id);
 const workouts = [...workoutData].sort((a,b) => Date.parse(b.date) - Date.parse(a.date));
 const dateFormat = new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeZone:'Asia/Jakarta'});
-const monthFormat = new Intl.DateTimeFormat('id-ID',{month:'short',timeZone:'Asia/Jakarta'});
+const monthFormat = new Intl.DateTimeFormat('id-ID',{month:'short',year:'2-digit',timeZone:'Asia/Jakarta'});
 const monthKey = new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',timeZone:'Asia/Jakarta'});
 const number = new Intl.NumberFormat('id-ID',{maximumFractionDigits:1});
+const weightNumber = new Intl.NumberFormat('id-ID',{maximumFractionDigits:2});
 const pageSize = 8;
 let page = 0;
 const latest = Date.parse(workouts[0]?.date);
 $('snapshot').textContent = workouts.length ? 'Latihan terakhir · ' + dateFormat.format(latest) : 'Belum ada latihan tersinkron';
 $('synced').textContent = 'Sinkronisasi Hevy · ' + (workoutSyncedAt ? new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'}).format(new Date(workoutSyncedAt)) + ' WIB' : 'waktu belum tercatat');
-const names = [...new Set(workouts.flatMap(w => w.ex.filter(e => e.s.some(s => s[0] > 0 && s[2] !== 'warmup')).map(e => e.name)))].sort();
-$('lift').replaceChildren();
-for(const name of names) $('lift').add(new Option(name,name));
-$('lift').value = names.includes('Lateral Raise (Dumbbell)') ? 'Lateral Raise (Dumbbell)' : names[0];
+let preferredLift = 'Lateral Raise (Dumbbell)';
+function updateLiftOptions(current){
+  const names = [...new Set(current.flatMap(w => w.ex.filter(e => e.s.some(isWorkingWeight)).map(e => e.name)))].sort();
+  liftPicker.replaceChildren(...names.map(name => new Option(name,name)));
+  liftPicker.disabled = !names.length;
+  if(!names.length) liftPicker.add(new Option('Tidak ada gerakan berbeban',''));
+  liftPicker.value = names.includes(preferredLift) ? preferredLift : names[0] || '';
+}
 function selectedWorkouts(){
-  const value = $('period').value;
-  return value === 'all' ? workouts : workouts.filter(w => Date.parse(w.date) >= latest - Number(value)*86400000);
+  return workoutsInPeriod(workouts, $('period').value);
 }
 function element(tag,text,className){
   const el = document.createElement(tag);
@@ -24,8 +48,26 @@ function element(tag,text,className){
   if(className) el.className = className;
   return el;
 }
+// The public HTML contains the fixed snapshot. Keep UI changes in this script.
+const chartHeading = document.querySelector('#progres h2');
+if(chartHeading && !$('chartPeriod')){
+  // Fixed application markup only. Workout names and values use textContent below.
+  const ui = document.createElement('template');
+  ui.innerHTML = `<div class="chart-controls"><label>Gerakan<select id="lift"></select></label><label>Periode<select id="chartPeriod"><option value="all">Semua sesi</option><option value="30">30 hari terakhir</option><option value="90">90 hari terakhir</option></select></label></div><canvas id="chart" role="img" aria-describedby="chartCaption chartHint"></canvas><p id="chartCaption" class="chart-note"></p><p id="chartHint" class="chart-note">Ketuk atau geser di grafik untuk memilih sesi. Dengan keyboard, gunakan ← / →.</p><p id="chartSelection" class="chart-selection" aria-live="polite"></p><details id="chartData" class="chart-data"><summary>Lihat data per sesi</summary><table><thead><tr><th scope="col">Tanggal</th><th scope="col" id="chartTableMetric">Beban tertinggi</th></tr></thead><tbody id="chartRows"></tbody></table></details>`;
+  $('lift').closest('label').remove();
+  $('chart').remove();
+  $('chartCaption').remove();
+  chartHeading.after(ui.content);
+}
+const liftPicker = $('lift');
 const canvas = $('chart');
 const chartCaption = $('chartCaption');
+const chartHint = $('chartHint');
+const chartSelection = $('chartSelection');
+const chartData = $('chartData');
+const chartRows = $('chartRows');
+const chartTableMetric = $('chartTableMetric');
+const chartPeriod = $('chartPeriod');
 const chartWrap = element('div');
 chartWrap.style.cssText = 'position:relative;margin-top:14px';
 canvas.before(chartWrap);
@@ -54,7 +96,7 @@ hover.hidden = true;
 hover.setAttribute('aria-hidden','true');
 hover.style.cssText = 'position:absolute;top:12px;pointer-events:none;background:#194634;color:#fff;border-radius:7px;padding:7px 10px;font-size:.81rem;white-space:nowrap;max-width:100%;box-shadow:0 4px 14px #18352822';
 chartWrap.append(hover);
-chartCaption.setAttribute('aria-live','polite');
+if(!chartSelection) chartCaption.setAttribute('aria-live','polite');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let gsap;
 if(!reducedMotion.matches){
@@ -74,7 +116,7 @@ function updateChart(animate = true){
   const lift = $('lift').value;
   assisted = lift.includes('(Assisted)');
   const sessions = selectedWorkouts().slice().reverse().flatMap(w => {
-    const weights = w.ex.filter(e => e.name === lift).flatMap(e => e.s.filter(s => Number.isFinite(s[0]) && s[2] !== 'warmup').map(s => s[0]));
+    const weights = w.ex.filter(e => e.name === lift).flatMap(e => e.s.filter(isWorkingWeight).map(s => s[0]));
     return weights.length ? [{date:w.date,weights,kg:assisted ? Math.min(...weights) : Math.max(...weights)}] : [];
   });
   points = sessions;
@@ -83,12 +125,26 @@ function updateChart(animate = true){
   const weights = sessions.flatMap(p => p.weights);
   minimum.title.textContent = assisted ? 'Bantuan minimum' : 'Beban minimum';
   maximum.title.textContent = assisted ? 'Bantuan maksimum' : 'Beban maksimum';
-  minimum.value.textContent = weights.length ? number.format(Math.min(...weights))+' kg' : '—';
-  maximum.value.textContent = weights.length ? number.format(Math.max(...weights))+' kg' : '—';
+  minimum.value.textContent = weights.length ? weightNumber.format(Math.min(...weights))+' kg' : '—';
+  maximum.value.textContent = weights.length ? weightNumber.format(Math.max(...weights))+' kg' : '—';
   canvas.hidden = !points.length;
   baseCaption = points.length ? (assisted ? 'Bantuan terendah' : 'Beban tertinggi')+' per sesi · '+points.length+' sesi · Set pemanasan dikecualikan.' : 'Tidak ada set berbeban di periode ini.';
   chartCaption.textContent = baseCaption;
-  canvas.setAttribute('aria-label',lift+' · '+baseCaption+' Gunakan tombol panah untuk memilih sesi.');
+  canvas.setAttribute('aria-label',lift ? 'Grafik progres: '+lift : 'Grafik progres beban');
+  if(chartHint) chartHint.hidden = !points.length;
+  if(chartData) chartData.hidden = !points.length;
+  if(chartSelection){
+    chartSelection.textContent = '';
+    chartSelection.hidden = !points.length;
+  }
+  if(chartRows){
+    chartTableMetric.textContent = assisted ? 'Bantuan terendah' : 'Beban tertinggi';
+    chartRows.replaceChildren(...points.slice().reverse().map(p => {
+      const row = element('tr');
+      row.append(element('td',dateFormat.format(Date.parse(p.date))),element('td',weightNumber.format(p.kg)+' kg'));
+      return row;
+    }));
+  }
   tween?.kill();
   animation.progress = 1;
   if(!points.length) return;
@@ -168,12 +224,13 @@ function selectPoint(i,announce=false){
   if(i===selection && !announce) return;
   selection=i;
   hover.hidden=i<0;
+  const output = chartSelection || chartCaption;
   if(i<0){
-    chartCaption.textContent=baseCaption;
+    output.textContent=chartSelection ? '' : baseCaption;
   }else{
     const p=points[i];
-    hover.textContent=dateFormat.format(Date.parse(p.date))+' · '+number.format(p.kg)+' kg';
-    if(announce) chartCaption.textContent=hover.textContent+' · Sesi '+(i+1)+' dari '+points.length;
+    hover.textContent=dateFormat.format(Date.parse(p.date))+' · '+weightNumber.format(p.kg)+(assisted ? ' kg bantuan' : ' kg');
+    if(announce) output.textContent=hover.textContent+' · Sesi '+(i+1)+' dari '+points.length;
   }
   paintChart();
 }
@@ -181,7 +238,7 @@ function selectPointer(event){
   if(!points.length || !geometry) return;
   const position=event.clientX-canvas.getBoundingClientRect().left;
   const nearest=points.reduce((best,p,i) => Math.abs(geometry.x(p)-position)<Math.abs(geometry.x(points[best])-position) ? i : best,0);
-  selectPoint(nearest,event.pointerType==='touch');
+  selectPoint(nearest,event.pointerType!=='mouse');
 }
 canvas.addEventListener('pointermove',selectPointer);
 canvas.addEventListener('pointerdown',selectPointer);
@@ -199,7 +256,7 @@ canvas.addEventListener('keydown',event => {
 });
 function setText([kg,reps,type,seconds,meters]){
   const bits = [];
-  if(kg != null) bits.push(number.format(kg)+' kg');
+  if(kg != null) bits.push(weightNumber.format(kg)+' kg');
   if(reps != null) bits.push(reps+' rep');
   if(seconds != null) bits.push(Math.floor(seconds/60)+'m '+seconds%60+'d');
   if(meters != null) bits.push(number.format(meters/1000)+' km');
@@ -248,11 +305,24 @@ function render(){
     col.append(element('b',String(m.count)),bar,element('span',m.label));
     return col;
   }));
+  updateLiftOptions(current);
   if(!$('ringkasan').hidden) updateChart();
   renderHistory();
 }
-$('period').onchange = () => {page=0;render();};
-$('lift').onchange = () => updateChart();
+const period = $('period');
+period.onchange = () => {
+  if(chartPeriod) chartPeriod.value=period.value;
+  page=0;
+  render();
+};
+if(chartPeriod) chartPeriod.onchange = () => {
+  period.value=chartPeriod.value;
+  period.onchange();
+};
+liftPicker.onchange = () => {
+  preferredLift = liftPicker.value;
+  updateChart();
+};
 $('query').oninput = () => {page=0;renderHistory();};
 $('prev').onclick = () => {page--;renderHistory();};
 $('next').onclick = () => {page++;renderHistory();};
