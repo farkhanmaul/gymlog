@@ -52,7 +52,12 @@ export function normalizeGoals(input) {
   const profile={};
   for(const field of ['title','description','horizon']) profile[field]=trim(input.profile?.[field],field==='description'?800:160);
     const prime=Array.isArray(input.prime)?input.prime.filter(x=>typeof x==='string'&&ids.has(x)).slice(0,10):[];
-  return {version:1,profile,goals,prime};
+  const scan=input.condition;
+  const rows=Array.isArray(scan?.summary)?scan.summary.slice(0,12).map(row=>({
+    label:trim(row?.label,80),value:trim(row?.value,50),detail:trim(row?.detail,100)
+  })).filter(row=>row.label&&row.value):[];
+  const condition=trim(scan?.date,100)&&rows.length?{date:trim(scan.date,100),summary:rows}:null;
+  return {version:1,profile,goals,prime,condition};
 }
 
 export function goalSetQualifies(s,source){
@@ -192,7 +197,7 @@ export function mountGoals({root,store,published=null}){
     }
     return article;
   }
-  function show({goals,prime=[]}){
+  function show({goals,prime=[],condition=null}){
     const hero=element('div','goal-profile-main');
     hero.append(element('p','goal-eyebrow','ULTIMATE PHYSICAL GOALS'),
       element('h3','','Strength–Physique Dominant Hybrid Tactical Generalist'),
@@ -215,6 +220,20 @@ export function mountGoals({root,store,published=null}){
       profile.append(core);
     }
     profile.hidden=!profile.hasChildNodes();
+    if(condition){
+      const panel=element('section','goal-condition');
+      panel.append(element('p','goal-eyebrow','BODY COMPOSITION SNAPSHOT'),
+        element('h3','','Current condition'),element('p','goal-condition-date',condition.date));
+      const metrics=element('dl','goal-condition-grid');
+      for(const {label,value,detail} of condition.summary){
+        const row=element('div');
+        row.append(element('dt','',label),element('dd','',value));
+        if(detail)row.append(element('small','',detail));
+        metrics.append(row);
+      }
+      panel.append(metrics,element('p','goal-detail','Measurements shown as reported by the scan. This dated snapshot is separate from the overall progress score.'));
+      profile.after(panel);
+    }
     const entries=goals.map(g=>{
       const view=g.source?store.series(g.source.exercise,g):null;
       const best=view?.bestQualifying;

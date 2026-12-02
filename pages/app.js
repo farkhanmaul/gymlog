@@ -28,9 +28,9 @@ function mountArcade(){
   const sheet=document.createElement('link');
   sheet.rel='stylesheet';sheet.href=new URL('./dashboard.css?v=detail1',location.href);document.head.append(sheet);
   const hud=document.createElement('link');
-  hud.rel='stylesheet';hud.href=new URL('./hud.css?v=1',location.href);document.head.append(hud);
+  hud.rel='stylesheet';hud.href=new URL('./hud.css?v=violet1',location.href);document.head.append(hud);
   const favicon=document.createElement('link');
-  favicon.rel='icon';favicon.type='image/svg+xml';favicon.href=new URL('./favicon.svg?v=hud1',location.href);document.head.append(favicon);
+  favicon.rel='icon';favicon.type='image/svg+xml';favicon.href=new URL('./favicon.svg?v=violet1',location.href);document.head.append(favicon);
   main.classList.add('arcade-main','compact-main');
   main.id='utama';
   const mast=main.querySelector('.mast');
@@ -232,7 +232,7 @@ const liftPicker=$('lift'), canvas=$('chart'), chartWrap=canvas.parentElement;
 const goalSelect=$('chartGoalSelect'), goalSummary=$('chartGoalSummary');
 const goalControl=$('chartGoalControl'), chartRows=$('chartRows');
 let points=[],goalContext=null,geometry=null,selection=-1,lastGoalLift='',chosenGoal=0;
-const palette={load:'#ff812e',goal:'#ffd5a5',grid:'#51443b',ink:'#efe1d1',surface:'#211b18',cursor:'#a59180'};
+const palette={load:'#b587ff',goal:'#eedbff',grid:'#58426e',ink:'#f0e4fc',surface:'#20162f',cursor:'#af97c7'};
 const unit=(n,u)=>Number.isFinite(n)?chartNumber.format(n)+' '+u:'—';
 const repsLabel=n=>unit(n,n===1?'rep':'reps');
 const endurance=metric=>metric==='durationSeconds'||metric==='distanceMeters';
@@ -509,7 +509,7 @@ new ResizeObserver(paintChart).observe(chartWrap);
 $('utama')?.addEventListener('gym-view',e=>{if(e.detail==='dashboard')updateChart();});
 render();
 if($('anatomy')){
-  import('./anatomy.js?v=hud1').then(({mountAnatomy})=>{
+  import('./anatomy.js?v=violet1').then(({mountAnatomy})=>{
     const root=$('anatomy');
     anatomy=mountAnatomy({root,lifts:store.names,onSelect:name=>{
       chooseExercise(name);
@@ -529,7 +529,7 @@ if($('log') && document.body.classList.contains('arcade')){
   }).catch(()=>{ /* The English session list remains available. */ });
 }
 if($('goals')){
-  const setupGoals=import('./goals.js?v=core1').then(async mod=>{
+  const setupGoals=import('./goals.js?v=violet1').then(async mod=>{
     goalApi=mod;
     const data=await mod.loadPublishedGoals();
     return data;

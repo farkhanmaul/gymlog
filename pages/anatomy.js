@@ -209,13 +209,13 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
         lats:clay(0x5c5d64),'mid-traps':clay(0x69696e),'upper-traps':clay(0x5b5f68),
         'lower-traps':clay(0x5b6067),erectors:clay(0x676a71),'rear-delts':clay(0x575a62)
       };
-      const hot=clay(0xff6c26,0xff4800,.55),hovered=clay(0xffa573,0xd65312,.25);
+      const hot=clay(0xad76ff,0x762cec,.55),hovered=clay(0xdbc1ff,0x7544cc,.25);
       const skin=clay(0x62646a),shade=clay(0x30343a),hair=clay(0x31353c),shoe=clay(0x292d34);
       const ball=new T.SphereGeometry(1,12,8);
       const wireGeometry=new T.WireframeGeometry(ball);
       const wireNeutral=new T.LineBasicMaterial({color:0xc3c8ce,transparent:true,opacity:.11,depthWrite:false});
-      const wireHot=new T.LineBasicMaterial({color:0xffd4a7,transparent:true,opacity:.32,depthWrite:false});
-      const wireHover=new T.LineBasicMaterial({color:0xffddbc,transparent:true,opacity:.23,depthWrite:false});
+      const wireHot=new T.LineBasicMaterial({color:0xeddaff,transparent:true,opacity:.32,depthWrite:false});
+      const wireHover=new T.LineBasicMaterial({color:0xeaddfa,transparent:true,opacity:.23,depthWrite:false});
       const barrel=new T.CylinderGeometry(1,1,1,12,1);
       const pickable=[];
       const add=(geometry,material,x,y,z,sx,sy,sz,rotation,part,container=body)=>{
@@ -273,7 +273,7 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
         oval(.344*side,.405,.186,.125,.040,.210,hair);
       }
       const plinth=add(barrel,clay(0x414750),0,.29,0,1.04,.12,.67,null,null,scene);
-      const ring=add(new T.TorusGeometry(1.03,.014,7,32),new T.MeshBasicMaterial({color:0xff7133,toneMapped:false}),0,.351,0,1,1,.66,[-Math.PI/2,0,0],null,scene);
+      const ring=add(new T.TorusGeometry(1.03,.014,7,32),new T.MeshBasicMaterial({color:0xb587ff,toneMapped:false}),0,.351,0,1,1,.66,[-Math.PI/2,0,0],null,scene);
       ring.scale.y=.66; plinth.receiveShadow=false;
       // Stage calibration marks are separate from the click targets.
       const guideVertices=[];
@@ -287,10 +287,10 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
         }
       }
       const guideGeometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(guideVertices,3));
-      scene.add(new T.LineSegments(guideGeometry,new T.LineBasicMaterial({color:0xec9b65,transparent:true,opacity:.28,toneMapped:false})));
+      scene.add(new T.LineSegments(guideGeometry,new T.LineBasicMaterial({color:0xbd99ee,transparent:true,opacity:.28,toneMapped:false})));
       scene.add(new T.HemisphereLight(0xf2f3f4,0x494f60,2.0));
-      const key=new T.DirectionalLight(0xfff1e4,2.10);key.position.set(3,4,5);scene.add(key);
-      const rim=new T.DirectionalLight(0xc9d2de,1.95);rim.position.set(-3,4,-3);scene.add(rim);
+      const key=new T.DirectionalLight(0xf5ecff,2.10);key.position.set(3,4,5);scene.add(key);
+      const rim=new T.DirectionalLight(0xd6c7fb,1.95);rim.position.set(-3,4,-3);scene.add(rim);
       const motion=matchMedia('(prefers-reduced-motion: reduce)');
       const ray=new T.Raycaster(),pointer=new T.Vector2();
       let over=null,frame=0,onscreen=false,angle=.10,w=0,h=0,lastW,lastH;
