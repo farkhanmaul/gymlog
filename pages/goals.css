@@ -1,0 +1,53 @@
+.goal-console{scroll-margin-top:88px;margin:26px 0 0;color:var(--ink,#261f34);min-width:0}
+.goal-console .goal-head{background:transparent;display:flex;gap:14px;align-items:end;justify-content:space-between;padding-bottom:10px;border-bottom:2px solid var(--line,#30283e)}
+.goal-console .goal-head h2{font-size:clamp(1.65rem,4vw,2.45rem);margin:0;line-height:1.06;letter-spacing:-.065em}
+.goal-console .goal-eyebrow,.goal-console .goal-private,.goal-console .goal-horizon{font:800 .7rem/1.4 var(--mono,monospace);letter-spacing:.06em;text-transform:uppercase}
+.goal-console .goal-eyebrow{color:#a52f25;margin:0 0 4px}
+.goal-console .goal-private{background:#dff782;border:1px solid #30283e;white-space:nowrap;padding:5px 8px;box-shadow:2px 2px #30283e}
+.goal-console .goal-privacy{margin:11px 0;color:var(--muted,#64576e);font-size:.88rem;max-width:70ch}
+.goal-console .goal-profile{margin:14px 0;padding:14px;border-left:3px solid #b53227;background:#f7e6c6}
+.goal-console .goal-profile h3{font-size:1.2rem;margin:0;letter-spacing:-.035em}.goal-console .goal-profile p{overflow-wrap:anywhere}.goal-console .goal-horizon{color:#94271e}
+.goal-console .goal-tools{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:14px 0}
+.goal-console .goal-import{min-width:0;max-width:100%;font:.8rem/1.4 var(--mono,monospace);color:var(--ink,#261f34)}
+.goal-console .goal-import span{font-weight:750}
+.goal-console .goal-import input[type=file]{display:block;font-size:.78rem;width:min(270px,100%);margin:0;padding:4px;color:var(--ink,#261f34)}
+.goal-console .goal-import input::file-selector-button{font:700 .73rem var(--mono,monospace);color:#261f34;background:#dff782;border:1px solid #30283e;padding:6px;cursor:pointer;margin-right:6px}
+.goal-console .goal-button{font:700 .74rem/1.3 var(--mono,monospace);padding:8px 10px;min-height:35px;white-space:normal}
+.goal-console .goal-button:hover,.goal-console .goal-button:focus-visible{background:#e5f399}
+.goal-console .goal-status{min-height:1.15em;font-size:.83rem;margin:0 0 7px;color:#8f2d24}
+.goal-console .goal-status:empty{min-height:0}
+.goal-console .goal-empty{background:#fff8e7;border:1px dashed #9c8aa9;padding:18px}
+.goal-console .goal-empty h3{margin:0 0 3px;font-size:1.13rem}.goal-console .goal-empty p{margin:0;font-size:.87rem}
+.goal-console .goal-group{margin:18px 0}
+.goal-console .goal-group>h3{font:800 .79rem/1.35 var(--mono,monospace);text-transform:uppercase;letter-spacing:.055em;margin:0 0 8px;color:#994132}
+.goal-console .goal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px}
+.goal-console .goal-card{background:var(--paper,#fffaf0);border:1px solid var(--line,#30283e);box-shadow:2px 2px var(--line,#30283e);padding:12px;min-width:0}
+.goal-console .goal-card-head{display:flex;justify-content:space-between;align-items:start;gap:8px;min-height:31px}
+.goal-console .goal-card h4{margin:0;font-size:.96rem;line-height:1.3;overflow-wrap:anywhere}
+.goal-console .goal-progress-text{font:700 .71rem/1.35 var(--mono,monospace);color:#783e48;text-align:right;max-width:48%;flex-shrink:0}
+.goal-console .goal-progress-text.is-complete{color:#31503b}
+.goal-console .goal-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.goal-console .goal-values>div{min-width:0;padding:4px 5px;background:#f4e9d6}
+.goal-console .goal-values dt{font-size:.66rem;color:#655369}
+.goal-console .goal-values dd{font:700 .78rem/1.25 var(--mono,monospace);margin:1px 0;overflow-wrap:anywhere}
+.goal-console .goal-track,.goal-console .goal-unscored{appearance:none;width:100%;height:7px;border:0;border-radius:0;display:block;margin:9px 0;background:#eadcc9}
+.goal-console .goal-track::-webkit-progress-bar{background:#eadcc9}
+.goal-console .goal-track::-webkit-progress-value{background:#ab3127}
+.goal-console .goal-track::-moz-progress-bar{background:#ab3127}
+.goal-console .goal-unscored{background:repeating-linear-gradient(135deg,#eadcc9 0 4px,#faf1e1 4px 8px)}
+.goal-console .goal-detail{margin:3px 0;font-size:.76rem;line-height:1.37;color:var(--muted,#64576e);overflow-wrap:anywhere}
+.goal-console .goal-edit{border-top:1px solid #dfd3c0;margin-top:8px;padding-top:5px;font-size:.78rem}
+.goal-console .goal-edit summary,.goal-console .goal-method summary{cursor:pointer;font-weight:750;color:var(--ink,#261f34)}
+.goal-console .goal-editor{display:flex;gap:7px;align-items:end;flex-wrap:wrap;margin:7px 0 3px}
+.goal-console .goal-editor label:not(.goal-checkbox){flex:1 1 90px;min-width:0;font-size:.73rem}
+.goal-console .goal-editor input:not([type=checkbox]){width:100%;min-height:33px}
+.goal-console .goal-editor .goal-checkbox{display:flex;gap:6px;align-items:center;font-size:.75rem}
+.goal-console .goal-editor input[type=checkbox]{width:17px;height:17px;min-height:0;accent-color:#a52f25}
+.goal-console .goal-method{margin-top:16px;font-size:.84rem;padding:9px 0;border-top:1px solid #ad9b95}
+.goal-console .goal-method p{max-width:78ch}
+@media(max-width:520px){.goal-console .goal-head{align-items:center}.goal-console .goal-tools{align-items:start}.goal-console .goal-import{flex-basis:100%}}
+
+.goal-console .goal-filter{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:16px 0 7px}
+.goal-console .goal-filter label{min-width:min(220px,100%);max-width:100%}
+.goal-console .goal-filter select{width:100%;overflow:hidden;text-overflow:ellipsis}
+.goal-console .goal-count{font-size:.77rem;margin:0 0 7px}

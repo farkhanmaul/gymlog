@@ -141,3 +141,13 @@ body.arcade{--bg:#f2eadc;--paper:#fffaf0;--ink:#262139;--muted:#5d546c;--line:#3
   .arcade .intro{gap:8px}.arcade .intro label{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.arc-start{transition:none}.arc-start:hover{transform:none}}
+
+/* Training System V3 */
+.arcade .chart-modes button[aria-pressed=true]{background:#e2fa82;box-shadow:2px 2px var(--line)}
+.arcade .goal-deck{margin-top:16px;scroll-margin-top:12px}
+.arcade .charts{grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);align-items:start}
+.arcade .chart-data table{font-size:.83rem}
+.arcade .chart-data th,.arcade .chart-data td{overflow-wrap:anywhere}
+@media(max-width:830px){.arcade .charts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:430px){.arcade .rail .logo span{display:none}.arcade .rail .logo{font-size:.81rem}.arcade .rail nav a{font-size:.66rem;padding:7px 4px}}
+@media(max-width:350px){.arcade .chart-data table{font-size:.74rem}.arcade .chart-data th,.arcade .chart-data td{padding:5px 3px}}

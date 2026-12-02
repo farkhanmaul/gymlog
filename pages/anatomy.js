@@ -1,0 +1,239 @@
+const groups = [
+  ['chest','Chest',/\b(?:bench press|chest|push up|squeeze press|fly crossovers?|cable crossover)\b/i],
+  ['shoulders','Shoulders',/\b(?:arnold press|shoulder press|overhead press|front raise|lateral raise|face pull|delt|upright row|reverse fly)\b/i],
+  ['back','Back',/\b(?:lat pulldown|pull up|row|shrug|back extension|neck)\b/i],
+  ['arms','Arms',/\b(?:bicep|biceps|triceps|hammer curl|preacher curl|arm curl|skullcrusher|wrist|reverse curl|farmers walk|dead hang)\b/i],
+  ['core','Core',/\b(?:pallof|crunch|cable twist|plank|knee raise|bird dog)\b/i],
+  ['quads','Quads',/\b(?:squat|leg press|lunge|leg extension|leg extensions|box jump|adduction)\b/i],
+  ['posterior','Glutes & hamstrings',/\b(?:leg curl|deadlift|hip thrust|glute|abduction|pull through|fire hydrants|lateral leg raises)\b/i],
+  ['calves','Calves',/\bcalf\b/i]
+];
+export function muscleGroup(name) {
+  return groups.find(([, , test])=>test.test(name))?.[0] ?? null;
+}
+
+const fallbackShapes = {
+  shared:[
+    ['back','M85 49 L94 43 L106 43 L115 49 L110 60 L90 60Z'],
+    ['shoulders','M69 63 Q54 69 57 88 L71 91 L79 72Z M131 63 Q146 69 143 88 L129 91 L121 72Z'],
+    ['arms','M58 87 L71 89 L70 119 L62 138 L49 136 L51 109Z M142 87 L129 89 L130 119 L138 138 L151 136 L149 109Z M49 132 L62 135 L53 167 L45 170 L42 163Z M151 132 L138 135 L147 167 L155 170 L158 163Z'],
+    ['calves','M71 208 L91 212 L90 242 L83 267 L72 267 L67 239Z M129 208 L109 212 L110 242 L117 267 L128 267 L133 239Z']
+  ],
+  front:[
+    ['chest','M73 64 Q89 57 99 66 L100 88 Q87 97 71 88Z M127 64 Q111 57 101 66 L100 88 Q113 97 129 88Z'],
+    ['core','M72 92 Q100 103 128 92 L123 121 L114 143 L86 143 L77 121Z'],
+    ['quads','M73 142 L100 153 L91 213 L68 213 L64 178Z M127 142 L100 153 L109 213 L132 213 L136 178Z']
+  ],
+  back:[
+    ['back','M74 63 Q100 50 126 63 L130 92 L119 128 L108 141 L92 141 L81 128 L70 92Z'],
+    ['posterior','M78 126 Q104 130 100 157 L92 211 L69 212 L65 179Z M122 126 Q96 130 100 157 L108 211 L131 212 L135 179Z']
+  ]
+};
+
+export function mountAnatomy({root, lifts=[], onSelect}) {
+  const styleUrl=new URL('./anatomy.css',import.meta.url).href;
+  if(![...document.styleSheets].some(s=>s.href===styleUrl) && !Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(l=>l.href===styleUrl)){
+    document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:styleUrl}));
+  }
+  root.classList.add('anatomy-panel');
+  const uid='anatomy-exercise';
+  root.innerHTML='<div class="anatomy-heading"><div><p class="anatomy-code">02.B / MUSCLE SELECT</p><h2>Muscle Map</h2></div><div class="anatomy-view" aria-label="Model view" role="group"><button type="button" data-view="front" aria-pressed="true">Front</button><button type="button" data-view="back" aria-pressed="false">Back</button></div></div><p class="anatomy-help">Tap a muscle or use the buttons, then choose an exercise to chart.</p><div class="anatomy-viewport"><canvas class="anatomy-model" aria-hidden="true"></canvas><svg class="anatomy-fallback" viewBox="33 5 134 280" aria-hidden="true"></svg><span class="anatomy-stage-label" aria-hidden="true">P1 / ANATOMY</span><span class="anatomy-current" aria-hidden="true"></span></div><div class="anatomy-controls" role="group" aria-label="Muscle groups"></div><form class="anatomy-results"><label for="'+uid+'">Exercises</label><div class="anatomy-exercise-control"><select id="'+uid+'"></select><button type="submit">View chart</button></div><p class="anatomy-status" role="status"></p></form>';
+  const q=s=>root.querySelector(s);
+  const canvas=q('canvas');
+  const viewport=q('.anatomy-viewport');
+  const fallback=q('svg');
+  const select=q('select');
+  const controls=q('.anatomy-controls');
+  const svgNS='http://www.w3.org/2000/svg';
+  const names=Object.fromEntries(groups.map(([id,label])=>[id,label]));
+  const backOnly=new Set(['back','posterior']);
+  const frontOnly=new Set(['chest','core','quads']);
+  let current='chest', view='front', render3D=()=>{}, activeLifts=[...lifts];
+  function button(text,id){
+    const b=document.createElement('button');
+    b.textContent=text;b.type='button';b.dataset.group=id;
+    b.addEventListener('click',()=>choose(id,true));
+    return b;
+  }
+  controls.append(...groups.map(([id,label])=>button(label,id)));
+  const groupButtons=[...controls.children], viewButtons=[...root.querySelectorAll('[data-view]')];
+  function shape(d, group){
+    const p=document.createElementNS(svgNS,'path');
+    p.setAttribute('d',d);
+    if(group){
+      p.dataset.region=group;
+      p.addEventListener('click',()=>choose(group,true));
+    }else p.setAttribute('fill','#bba0a0');
+    return p;
+  }
+  function drawFallback(){
+    fallback.replaceChildren(
+      shape('M86 15 Q99 6 114 15 L119 30 L111 47 L90 47 L81 30Z M78 130 L122 130 L130 156 L100 163 L70 156Z M72 264 L82 265 L90 278 L66 278Z M128 264 L118 265 L110 278 L134 278Z'),
+      ...[...fallbackShapes.shared,...fallbackShapes[view]].map(([group,d])=>shape(d,group))
+    );
+  }
+  function render(updateChoices=true) {
+    groupButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===current)));
+    viewButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+    fallback.querySelectorAll('[data-region]').forEach(p=>p.dataset.active=String(p.dataset.region===current));
+    q('.anatomy-current').textContent=names[current];
+    if(updateChoices){
+      const matches=activeLifts.filter(name=>muscleGroup(name)===current);
+      const old=select.value;
+      select.replaceChildren(...matches.map(name=>new Option(name,name)));
+      if(matches.includes(old)) select.value=old;
+      if(!matches.length) select.add(new Option('No exercises in this period',''));
+      select.disabled=q('button[type=submit]').disabled=!matches.length;
+      q('label').textContent=names[current]+' exercises';
+      q('.anatomy-status').textContent=matches.length ? (matches.length===1?'1 exercise in this period':matches.length+' exercises in this period'):'No matching workout entries for this period.';
+    }
+    render3D();
+  }
+  function choose(group,autoView){
+    if(!names[group])return;
+    current=group;
+    const nextView=autoView&&backOnly.has(group)?'back':autoView&&frontOnly.has(group)?'front':view;
+    if(nextView!==view){view=nextView;drawFallback();}
+    render();
+  }
+  viewButtons.forEach(b=>b.addEventListener('click',()=>{
+    view=b.dataset.view;
+    if(view==='back'&&frontOnly.has(current)) current='back';
+    if(view==='front'&&backOnly.has(current)) current='chest';
+    drawFallback();render();
+  }));
+  q('form').addEventListener('submit',event=>{
+    event.preventDefault();
+    if(!select.value)return;
+    onSelect?.(select.value);
+    q('.anatomy-status').textContent='Chart updated: '+select.value;
+  });
+  drawFallback();render();
+  const near=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting)return;
+    near.disconnect(); start();
+  },{rootMargin:'140px'});
+  near.observe(viewport);
+  async function start(){
+    try{
+      const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+      const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
+      renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+      renderer.outputColorSpace=T.SRGBColorSpace;
+      const scene=new T.Scene();
+      const camera=new T.OrthographicCamera(-2,2,2,-2,.1,30);
+      camera.position.set(0,2.83,8);
+      camera.lookAt(0,2.37,0);
+      const body=new T.Group();
+      scene.add(body);
+      const clay=(color,emissive=0)=>new T.MeshStandardMaterial({color,roughness:.69,flatShading:true,emissive,emissiveIntensity:.25});
+      const materials={
+        chest:clay(0xc3756a),shoulders:clay(0xc47d79),back:clay(0xad646d),arms:clay(0xb17c81),core:clay(0xae6370),
+        quads:clay(0xb17979),posterior:clay(0x9a687c),calves:clay(0x986786)
+      };
+      const hot=clay(0xdaf46c,0x80a21f),hovered=clay(0xf6bc82,0x9c613a),skin=clay(0x9c7b95),shade=clay(0x57445f),hair=clay(0x332841),shoe=clay(0x3d324e);
+      const ball=new T.SphereGeometry(1,12,8);
+      const barrel=new T.CylinderGeometry(1,1,1,12,1);
+      const pickable=[];
+      const add=(geometry,material,x,y,z,sx,sy,sz,rotation,part,container=body)=>{
+        const node=new T.Mesh(geometry,material);
+        node.position.set(x,y,z);node.scale.set(sx,sy,sz);
+        if(rotation)node.rotation.set(...rotation);
+        if(part){node.userData.part=part;pickable.push(node);}
+        container.add(node);return node;
+      };
+      const oval=(x,y,z,sx,sy,sz,material,part,rz=0,rx=0)=>add(ball,material,x,y,z,sx,sy,sz,[rx,0,rz],part);
+      const muscle=(part,x,y,z,sx,sy,sz,rz=0,rx=0)=>oval(x,y,z,sx,sy,sz,materials[part],part,rz,rx);
+      const pinchBody=new T.LatheGeometry([[.39,2.04],[.47,2.27],[.41,2.66],[.50,3.00],[.64,3.32],[.57,3.62],[.30,3.85],[.12,3.92]].map(([x,y])=>new T.Vector2(x,y)),16);
+      add(pinchBody,shade,0,0,0,1,1,.53);
+      oval(0,2.15,0,.49,.40,.32,shade);
+      oval(0,4.250,.005,.233,.348,.237,skin);
+      oval(0,4.441,-.035,.235,.174,.246,hair);
+      oval(0,4.099,.055,.173,.163,.18,skin);
+      oval(0,4.216,.246,.046,.082,.043,skin);
+      muscle('back',0,3.91,-.045,.191,.30,.193);
+      for(const side of [-1,1]){
+        const m=(part,x,y,z,sx,sy,sz,a=0,rx=0)=>muscle(part,x*side,y,z,sx,sy,sz,a*side,rx);
+        oval(.225*side,4.236,-.02,.054,.085,.07,skin);
+        oval(.096*side,4.272,.213,.055,.02,.022,shade);
+        m('chest',.262,3.54,.246,.315,.185,.125,.16);
+        m('back',.25,3.637,-.225,.269,.230,.130,-.34);
+        m('back',.33,3.24,-.232,.250,.390,.123,-.32);
+        m('back',.14,2.91,-.229,.119,.303,.095,.12);
+        m('core',.322,2.941,.133,.168,.374,.13,-.25);
+        for(let k=0;k<3;k++)m('core',.111,3.279-k*.221,.227-k*.007,.125-k*.011,.133,.076,.06);
+        m('shoulders',.594,3.545,.005,.237,.256,.260,-.24);
+        m('arms',.711,3.177,.125,.164,.306,.150,.25);
+        m('arms',.716,3.157,-.139,.166,.340,.142,.30);
+        oval(.807*side,2.88,-.025,.145,.146,.155,skin,null,.18*side);
+        m('arms',.877,2.649,.037,.152,.297,.147,.28);
+        oval(.966*side,2.365,.039,.103,.177,.111,skin,null,-.08*side);
+        oval(.895*side,2.392,.111,.050,.101,.061,skin,null,-.23*side);
+        m('posterior',.256,2.20,-.213,.245,.239,.173,-.10);
+        m('quads',.28,1.90,.151,.243,.412,.184,.12);
+        m('quads',.22,1.602,.163,.166,.278,.136,-.12);
+        m('posterior',.303,1.824,-.154,.215,.420,.186,.05);
+        oval(.286*side,1.29,.030,.154,.166,.158,skin);
+        m('calves',.311,.984,-.089,.186,.312,.170,.10);
+        m('calves',.308,.891,.051,.142,.337,.136,-.03);
+        oval(.321*side,.577,-.016,.109,.209,.112,skin);
+        oval(.343*side,.405,.116,.151,.117,.286,shoe,null,-.09*side);
+        oval(.344*side,.405,.186,.125,.040,.210,hair);
+      }
+      const plinth=add(barrel,clay(0x6e5b83),0,.29,0,1.04,.12,.67,null,null,scene);
+      const ring=add(new T.TorusGeometry(1.03,.014,7,32),new T.MeshBasicMaterial({color:0xd3ef70}),0,.351,0,1,1,.66,[-Math.PI/2,0,0],null,scene);
+      ring.scale.y=.66; plinth.receiveShadow=false;
+      scene.add(new T.HemisphereLight(0xf8e1c1,0x756286,2.10));
+      const key=new T.DirectionalLight(0xffdcc0,2.3);key.position.set(3,4,5);scene.add(key);
+      const rim=new T.DirectionalLight(0xc1abff,2.2);rim.position.set(-3,4,-3);scene.add(rim);
+      const motion=matchMedia('(prefers-reduced-motion: reduce)');
+      const ray=new T.Raycaster(),pointer=new T.Vector2();
+      let over=null,frame=0,onscreen=false,angle=.10,w=0,h=0,lastW,lastH;
+      const schedule=()=>{if(onscreen&&!frame)frame=requestAnimationFrame(draw);};
+      function draw(){
+        frame=0;if(!onscreen||!w||!h)return;
+        if(lastW!==w||lastH!==h){
+          lastW=w;lastH=h;renderer.setSize(w,h,false);
+          const aspect=w/h, half=Math.max(2.43,1.28/aspect);
+          camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
+        }
+        const target=view==='back'?Math.PI+.10:.10;
+        angle=motion.matches?target:angle+(target-angle)*.20;
+        body.rotation.y=angle;
+        for(const mesh of pickable){
+          const part=mesh.userData.part;
+          mesh.material=part===current?hot:part===over?hovered:materials[part];
+        }
+        renderer.render(scene,camera);
+        viewport.dataset.render='3d';
+        if(Math.abs(target-angle)>.002)schedule();
+      }
+      const dimensions=new ResizeObserver(([entry])=>{w=entry.contentRect.width;h=entry.contentRect.height;schedule();});
+      dimensions.observe(viewport);
+      const display=new IntersectionObserver(([entry])=>{onscreen=entry.isIntersecting;schedule();});
+      display.observe(viewport);
+      render3D=schedule;
+      function hit(event){
+        const r=canvas.getBoundingClientRect();
+        pointer.set(((event.clientX-r.left)/r.width)*2-1,-((event.clientY-r.top)/r.height)*2+1);
+        ray.setFromCamera(pointer,camera);
+        return ray.intersectObjects(pickable,false)[0]?.object.userData.part || null;
+      }
+      canvas.addEventListener('pointermove',event=>{
+        if(event.pointerType==='touch')return;
+        const next=hit(event);
+        if(next!==over){over=next;canvas.style.cursor=over?'pointer':'default';schedule();}
+      },{passive:true});
+      canvas.addEventListener('pointerleave',()=>{over=null;canvas.style.cursor='default';schedule();});
+      canvas.addEventListener('click',event=>{const region=hit(event);if(region)choose(region,false);});
+      motion.addEventListener('change',schedule);
+      canvas.addEventListener('webglcontextlost',()=>{
+        delete viewport.dataset.render;
+        onscreen=false;dimensions.disconnect();display.disconnect();
+      });
+    }catch{
+      delete viewport.dataset.render;
+    }
+  }
+  return {setLifts(next){activeLifts=[...next];render();}};
+}
