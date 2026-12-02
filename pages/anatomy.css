@@ -24,3 +24,9 @@
 .anatomy-panel .anatomy-exercise-control button{padding-inline:9px;font:700 .7rem var(--mono,monospace)}
 .anatomy-panel .anatomy-help{font-size:.78rem;line-height:1.4;margin:5px 0 8px;color:var(--a-muted)}
 .anatomy-panel .anatomy-status{margin:5px 0 0;min-height:1.15em;font-size:.72rem;color:var(--a-muted)}
+
+.anatomy-detail-controls{display:flex;flex-wrap:wrap;gap:5px;margin:-3px 0 12px;padding:8px;border-left:3px solid #b96757;background:#f1e6d7}
+.anatomy-detail-controls[hidden],.anatomy-detail-controls button[hidden]{display:none}
+.anatomy-detail-controls button{font:700 .67rem/1.2 var(--mono,monospace);padding:5px 7px}
+.anatomy-panel .anatomy-emphasis{font-size:.73rem;line-height:1.38;color:#6c4b56;margin:6px 0 0}
+.anatomy-emphasis:empty{display:none}

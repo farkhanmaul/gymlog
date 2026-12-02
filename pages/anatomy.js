@@ -12,32 +12,69 @@ export function muscleGroup(name) {
   return groups.find(([, , test])=>test.test(name))?.[0] ?? null;
 }
 
+const details=[
+  ['lats','Lats & teres major','back'], ['mid-traps','Mid traps & rhomboids','back'],
+  ['upper-traps','Upper traps','back'], ['lower-traps','Lower traps','back'],
+  ['erectors','Spinal erectors','back'], ['rear-delts','Rear delts','shoulders']
+];
+const detailParent=Object.fromEntries(details.map(([id,,parent])=>[id,parent]));
+// Typical emphasis by exercise variant; not an estimate of actual muscle activation.
+const variants=[
+  [/\b(?:scapular pull[- ]?up|scapular pull[- ]?down)\b/i,['lower-traps'],['lats']],
+  [/\b(?:lat pulldown|pull[- ]?ups?|chin[- ]?ups?|straight[- ]arm pulldown|lat pullover)\b/i,['lats'],[]],
+  [/\b(?:shrug|upright row)\b/i,['upper-traps'],[]],
+  [/\b(?:face pull|rear delt|reverse fly)\b/i,['rear-delts'],['mid-traps']],
+  [/\b(?:lower trap|prone y|y raise|trap[- ]3 raise)\b/i,['lower-traps'],[]],
+  [/\b(?:back extension|hyperextension|good morning)\b/i,['erectors'],[]],
+  [/\bdeadlift\b/i,[],['erectors']],
+  [/\b(?:farmers?|farmer['’]s) (?:walk|carry)\b/i,[],['upper-traps']],
+  [/\brow\b.*\b(?:wide grip|wide elbow|elbows out)\b|\b(?:wide grip|wide elbow|elbows out)\b.*\brow\b|\bhigh row\b/i,['mid-traps'],['rear-delts']],
+  [/\brow\b.*\b(?:tucked|elbows in|v grip|close grip|neutral grip)\b|\b(?:tucked|elbows in|v grip|close grip|neutral grip)\b.*\brow\b/i,['lats'],['mid-traps']],
+  [/\brow\b/i,['mid-traps'],['lats']]
+];
+export function muscleEmphasis(name){
+  const match=variants.find(([test])=>test.test(name));
+  return match ? {primary:match[1],secondary:match[2]} : {primary:[],secondary:[]};
+}
+export function muscleRole(name,group){
+  const {primary,secondary}=muscleEmphasis(name);
+  const inGroup=id=>group===id||group===detailParent[id];
+  if(muscleGroup(name)===group||primary.some(inGroup))return 'primary';
+  if(secondary.some(inGroup))return 'secondary';
+  return null;
+}
+
 const fallbackShapes = {
   shared:[
-    ['back','M85 49 L94 43 L106 43 L115 49 L110 60 L90 60Z'],
     ['shoulders','M69 63 Q54 69 57 88 L71 91 L79 72Z M131 63 Q146 69 143 88 L129 91 L121 72Z'],
     ['arms','M58 87 L71 89 L70 119 L62 138 L49 136 L51 109Z M142 87 L129 89 L130 119 L138 138 L151 136 L149 109Z M49 132 L62 135 L53 167 L45 170 L42 163Z M151 132 L138 135 L147 167 L155 170 L158 163Z'],
     ['calves','M71 208 L91 212 L90 242 L83 267 L72 267 L67 239Z M129 208 L109 212 L110 242 L117 267 L128 267 L133 239Z']
   ],
   front:[
+    ['upper-traps','M85 49 L94 43 L106 43 L115 49 L110 60 L90 60Z'],
     ['chest','M73 64 Q89 57 99 66 L100 88 Q87 97 71 88Z M127 64 Q111 57 101 66 L100 88 Q113 97 129 88Z'],
     ['core','M72 92 Q100 103 128 92 L123 121 L114 143 L86 143 L77 121Z'],
     ['quads','M73 142 L100 153 L91 213 L68 213 L64 178Z M127 142 L100 153 L109 213 L132 213 L136 178Z']
   ],
   back:[
-    ['back','M74 63 Q100 50 126 63 L130 92 L119 128 L108 141 L92 141 L81 128 L70 92Z'],
+    ['upper-traps','M77 64 L94 48 L106 48 L123 64 L113 74 L100 69 L87 74Z'],
+    ['mid-traps','M79 70 L99 73 L121 70 L125 83 L112 92 L88 92 L75 83Z'],
+    ['lower-traps','M87 93 L113 93 L109 112 L101 121 L91 112Z'],
+    ['lats','M71 87 L86 89 L92 119 L86 133 L77 116Z M129 87 L114 89 L108 119 L114 133 L123 116Z'],
+    ['erectors','M94 113 L99 124 L98 143 L91 141Z M106 113 L101 124 L102 143 L109 141Z'],
+    ['rear-delts','M73 65 Q58 65 58 82 L70 92 L78 78Z M127 65 Q142 65 142 82 L130 92 L122 78Z'],
     ['posterior','M78 126 Q104 130 100 157 L92 211 L69 212 L65 179Z M122 126 Q96 130 100 157 L108 211 L131 212 L135 179Z']
   ]
 };
 
 export function mountAnatomy({root, lifts=[], onSelect}) {
-  const styleUrl=new URL('./anatomy.css',import.meta.url).href;
+  const styleUrl=new URL('./anatomy.css?v=muscles-v4',import.meta.url).href;
   if(![...document.styleSheets].some(s=>s.href===styleUrl) && !Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(l=>l.href===styleUrl)){
     document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:styleUrl}));
   }
   root.classList.add('anatomy-panel');
   const uid='anatomy-exercise';
-  root.innerHTML='<div class="anatomy-heading"><div><p class="anatomy-code">02.B / MUSCLE SELECT</p><h2>Muscle Map</h2></div><div class="anatomy-view" aria-label="Model view" role="group"><button type="button" data-view="front" aria-pressed="true">Front</button><button type="button" data-view="back" aria-pressed="false">Back</button></div></div><p class="anatomy-help">Tap a muscle or use the buttons, then choose an exercise to chart.</p><div class="anatomy-viewport"><canvas class="anatomy-model" aria-hidden="true"></canvas><svg class="anatomy-fallback" viewBox="33 5 134 280" aria-hidden="true"></svg><span class="anatomy-stage-label" aria-hidden="true">P1 / ANATOMY</span><span class="anatomy-current" aria-hidden="true"></span></div><div class="anatomy-controls" role="group" aria-label="Muscle groups"></div><form class="anatomy-results"><label for="'+uid+'">Exercises</label><div class="anatomy-exercise-control"><select id="'+uid+'"></select><button type="submit">View chart</button></div><p class="anatomy-status" role="status"></p></form>';
+  root.innerHTML='<div class="anatomy-heading"><div><p class="anatomy-code">02.B / MUSCLE SELECT</p><h2>Muscle Map</h2></div><div class="anatomy-view" aria-label="Model view" role="group"><button type="button" data-view="front" aria-pressed="true">Front</button><button type="button" data-view="back" aria-pressed="false">Back</button></div></div><p class="anatomy-help">Tap a muscle or use the buttons, then choose an exercise to chart.</p><div class="anatomy-viewport"><canvas class="anatomy-model" aria-hidden="true"></canvas><svg class="anatomy-fallback" viewBox="33 5 134 280" aria-hidden="true"></svg><span class="anatomy-stage-label" aria-hidden="true">P1 / ANATOMY</span><span class="anatomy-current" aria-hidden="true"></span></div><div class="anatomy-controls" role="group" aria-label="Muscle groups"></div><div class="anatomy-detail-controls" role="group" aria-label="Muscle detail" hidden></div><form class="anatomy-results"><label for="'+uid+'">Exercises</label><div class="anatomy-exercise-control"><select id="'+uid+'"></select><button type="submit">View chart</button></div><p class="anatomy-emphasis"></p><p class="anatomy-status" role="status"></p></form>';
   const q=s=>root.querySelector(s);
   const canvas=q('canvas');
   const viewport=q('.anatomy-viewport');
@@ -45,8 +82,11 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
   const select=q('select');
   const controls=q('.anatomy-controls');
   const svgNS='http://www.w3.org/2000/svg';
-  const names=Object.fromEntries(groups.map(([id,label])=>[id,label]));
-  const backOnly=new Set(['back','posterior']);
+  const names=Object.fromEntries([...groups,...details].map(([id,label])=>[id,label]));
+  const backDetails=details.filter(([, , parent])=>parent==='back').map(([id])=>id);
+  const detailControls=q('.anatomy-detail-controls');
+  const backOnly=new Set(['back','posterior',...backDetails,'rear-delts']);
+  const isSelected=id=>id===current||(current==='back'&&backDetails.includes(id));
   const frontOnly=new Set(['chest','core','quads']);
   let current='chest', view='front', render3D=()=>{}, activeLifts=[...lifts];
   function button(text,id){
@@ -56,6 +96,12 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
     return b;
   }
   controls.append(...groups.map(([id,label])=>button(label,id)));
+  detailControls.append(...details.map(([id,label])=>button(label,id)));
+  const detailButtons=[...detailControls.children];
+  function updateEmphasis(){
+    const role=select.value&&muscleRole(select.value,current);
+    q('.anatomy-emphasis').textContent=role ? (role==='primary'?'Primary':'Secondary')+' emphasis for '+names[current]+'. Typical technique; setup and form may shift emphasis.' : '';
+  }
   const groupButtons=[...controls.children], viewButtons=[...root.querySelectorAll('[data-view]')];
   function shape(d, group){
     const p=document.createElementNS(svgNS,'path');
@@ -73,19 +119,36 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
     );
   }
   function render(updateChoices=true) {
-    groupButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===current)));
+    const showBack=current==='back'||backDetails.includes(current)||view==='back';
+    const showShoulders=current==='shoulders'||current==='rear-delts';
+    detailControls.hidden=!showBack&&!showShoulders;
+    detailButtons.forEach(b=>{
+      const id=b.dataset.group;
+      b.hidden=id==='rear-delts'?!showBack&&!showShoulders:!showBack;
+      b.setAttribute('aria-pressed',String(id===current));
+    });
+    groupButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===(detailParent[current]??current))));
     viewButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
-    fallback.querySelectorAll('[data-region]').forEach(p=>p.dataset.active=String(p.dataset.region===current));
+    fallback.querySelectorAll('[data-region]').forEach(p=>p.dataset.active=String(isSelected(p.dataset.region)));
     q('.anatomy-current').textContent=names[current];
     if(updateChoices){
-      const matches=activeLifts.filter(name=>muscleGroup(name)===current);
+      const buckets={primary:[],secondary:[]};
+      for(const name of activeLifts){const role=muscleRole(name,current);if(role)buckets[role].push(name);}
       const old=select.value;
-      select.replaceChildren(...matches.map(name=>new Option(name,name)));
-      if(matches.includes(old)) select.value=old;
-      if(!matches.length) select.add(new Option('No exercises in this period',''));
-      select.disabled=q('button[type=submit]').disabled=!matches.length;
+      const options=Object.entries(buckets).filter(([,items])=>items.length).map(([role,items])=>{
+        const group=document.createElement('optgroup');
+        group.label=role==='primary'?'Primary emphasis':'Secondary emphasis';
+        group.append(...items.map(name=>new Option(name,name)));
+        return group;
+      });
+      const count=buckets.primary.length+buckets.secondary.length;
+      select.replaceChildren(...options);
+      if(buckets.primary.includes(old)||buckets.secondary.includes(old)) select.value=old;
+      if(!count) select.add(new Option('No exercises in this period',''));
+      select.disabled=q('button[type=submit]').disabled=!count;
       q('label').textContent=names[current]+' exercises';
-      q('.anatomy-status').textContent=matches.length ? (matches.length===1?'1 exercise in this period':matches.length+' exercises in this period'):'No matching workout entries for this period.';
+      q('.anatomy-status').textContent=count ? (count===1?'1 exercise in this period':count+' exercises in this period'):'No matching workout entries for this period.';
+      updateEmphasis();
     }
     render3D();
   }
@@ -102,6 +165,7 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
     if(view==='front'&&backOnly.has(current)) current='chest';
     drawFallback();render();
   }));
+  select.addEventListener('change',updateEmphasis);
   q('form').addEventListener('submit',event=>{
     event.preventDefault();
     if(!select.value)return;
@@ -129,7 +193,9 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
       const clay=(color,emissive=0)=>new T.MeshStandardMaterial({color,roughness:.69,flatShading:true,emissive,emissiveIntensity:.25});
       const materials={
         chest:clay(0xc3756a),shoulders:clay(0xc47d79),back:clay(0xad646d),arms:clay(0xb17c81),core:clay(0xae6370),
-        quads:clay(0xb17979),posterior:clay(0x9a687c),calves:clay(0x986786)
+        quads:clay(0xb17979),posterior:clay(0x9a687c),calves:clay(0x986786),
+        lats:clay(0xa97386),'mid-traps':clay(0xb37571),'upper-traps':clay(0xc78479),
+        'lower-traps':clay(0xae6579),erectors:clay(0xa66d76),'rear-delts':clay(0xc37c83)
       };
       const hot=clay(0xdaf46c,0x80a21f),hovered=clay(0xf6bc82,0x9c613a),skin=clay(0x9c7b95),shade=clay(0x57445f),hair=clay(0x332841),shoe=clay(0x3d324e);
       const ball=new T.SphereGeometry(1,12,8);
@@ -151,15 +217,18 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
       oval(0,4.441,-.035,.235,.174,.246,hair);
       oval(0,4.099,.055,.173,.163,.18,skin);
       oval(0,4.216,.246,.046,.082,.043,skin);
-      muscle('back',0,3.91,-.045,.191,.30,.193);
+      muscle('upper-traps',0,3.91,-.045,.191,.30,.193);
       for(const side of [-1,1]){
         const m=(part,x,y,z,sx,sy,sz,a=0,rx=0)=>muscle(part,x*side,y,z,sx,sy,sz,a*side,rx);
         oval(.225*side,4.236,-.02,.054,.085,.07,skin);
         oval(.096*side,4.272,.213,.055,.02,.022,shade);
         m('chest',.262,3.54,.246,.315,.185,.125,.16);
-        m('back',.25,3.637,-.225,.269,.230,.130,-.34);
-        m('back',.33,3.24,-.232,.250,.390,.123,-.32);
-        m('back',.14,2.91,-.229,.119,.303,.095,.12);
+        m('upper-traps',.22,3.773,-.230,.25,.103,.149,-.27);
+        m('mid-traps',.17,3.553,-.278,.213,.128,.176,-.10);
+        m('lower-traps',.099,3.32,-.279,.108,.213,.169,-.28);
+        m('lats',.371,3.215,-.235,.197,.354,.148,-.29);
+        m('erectors',.084,2.963,-.256,.084,.323,.146,.07);
+        m('rear-delts',.588,3.548,-.187,.176,.186,.148,-.28);
         m('core',.322,2.941,.133,.168,.374,.13,-.25);
         for(let k=0;k<3;k++)m('core',.111,3.279-k*.221,.227-k*.007,.125-k*.011,.133,.076,.06);
         m('shoulders',.594,3.545,.005,.237,.256,.260,-.24);
@@ -202,7 +271,7 @@ export function mountAnatomy({root, lifts=[], onSelect}) {
         body.rotation.y=angle;
         for(const mesh of pickable){
           const part=mesh.userData.part;
-          mesh.material=part===current?hot:part===over?hovered:materials[part];
+          mesh.material=isSelected(part)?hot:part===over?hovered:materials[part];
         }
         renderer.render(scene,camera);
         viewport.dataset.render='3d';

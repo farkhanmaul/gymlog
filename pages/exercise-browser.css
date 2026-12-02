@@ -1,0 +1,18 @@
+.arcade .exercise-finder{margin:0 0 14px;background:#f4ecdf;border:1px solid #d2c4ac;padding:12px}
+.exercise-finder .finder-head,.exercise-finder .finder-filters{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin-bottom:7px}
+.exercise-finder .finder-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.exercise-finder label{font-size:.73rem}
+.exercise-finder input,.exercise-finder select{min-width:0;width:100%;font-size:.79rem;min-height:38px}
+.exercise-finder .finder-count,.exercise-finder .finder-selected{font-size:.76rem;margin:.45rem 0;color:var(--muted)}
+.exercise-finder .finder-selected{margin-bottom:0;font-weight:700;color:var(--ink)}
+.exercise-finder .finder-list{margin:0;padding:0;list-style:none;border:1px solid #d2c4ac;max-height:180px;overflow:auto;background:var(--paper,#fffaef);overscroll-behavior:contain}
+.exercise-finder .finder-list li+li{border-top:1px solid #e2d7c6}
+.arcade .exercise-finder .finder-list button{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;border:0;min-height:38px;border-radius:0;background:none;font-size:.81rem}
+.arcade .exercise-finder .finder-list button:hover{background:#f0e7d3}
+.arcade .exercise-finder .finder-list button:focus-visible{outline-offset:-3px}
+.arcade .exercise-finder .finder-list button[aria-pressed=true]{background:#e2fa82;color:#262139}
+.exercise-finder .finder-name{min-width:0;overflow-wrap:anywhere}
+.exercise-finder .finder-tags{flex-shrink:0;display:flex;align-items:center;gap:4px}
+.exercise-finder .finder-tag{background:#eae2f0;padding:2px 4px;font:700 .61rem var(--mono,monospace);white-space:nowrap}
+.exercise-finder .finder-no-data{background:#eee3cf}.exercise-finder .finder-empty{padding:8px;font-size:.8rem}
+@media(max-width:420px){.arcade .exercise-finder{padding:8px}.exercise-finder .finder-list{max-height:147px}.exercise-finder .finder-head{grid-template-columns:minmax(0,1fr)}}

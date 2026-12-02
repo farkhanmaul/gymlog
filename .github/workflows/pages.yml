@@ -22,9 +22,8 @@ jobs:
         run: |
           node --check pages/app.js
           node --check pages/local.js
-          node --test scripts/check-dashboard-data.test.mjs
-          for module in scene anatomy history goals; do node --input-type=module --check < "pages/$module.js"; done
-          node --test scripts/check-goal-tracker.test.mjs
+          for module in scene anatomy history goals exercise-browser goal-forecast; do node --input-type=module --check < "pages/$module.js"; done
+          node --test scripts/*.test.mjs
       - uses: actions/configure-pages@v5
         with:
           enablement: true

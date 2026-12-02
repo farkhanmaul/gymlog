@@ -117,7 +117,13 @@ const targetLabel = g => g.targetText || (g.direction==='milestone'?'Complete mi
   g.direction==='range'?fmt(g.min,'')+'–'+fmt(g.max,g.unit):
   (g.direction==='decrease'?(g.strict?'< ':'≤ '):'≥ ')+fmt(g.target,g.unit));
 
-export function mountGoals({root,workouts=[]}){
+export function loadPublishedGoals(){
+  return fetch(new URL('./published-goals.json',import.meta.url),{credentials:'omit'})
+    .then(response=>{if(!response.ok) throw Error('Goals unavailable');return response.json();})
+    .then(normalizeGoals);
+}
+
+export function mountGoals({root,workouts=[],published=null,excludeIds=new Set()}){
   const cssHref=new URL('./goals.css?v=readonly',import.meta.url).href;
   if(!document.querySelector('link[data-gymlog-goals]')){
     const css=element('link'); css.rel='stylesheet';css.href=cssHref;css.dataset.gymlogGoals='';
@@ -127,7 +133,7 @@ export function mountGoals({root,workouts=[]}){
   root.setAttribute('aria-labelledby','goal-console-title');
   const header=element('header','goal-head');
   const headings=element('div');
-  const title=element('h2','','Goals & Progress'); title.id='goal-console-title';
+  const title=element('h2','','Other Goals'); title.id='goal-console-title';
   headings.append(element('p','goal-eyebrow','04 / GOAL TERMINAL'),title);
   header.append(headings,element('span','goal-private','PUBLIC TARGETS'));
   const profile=element('div','goal-profile');
@@ -191,8 +197,9 @@ export function mountGoals({root,workouts=[]}){
       return {g,best,current,score:goalProgress(g,current)};
     });
     const summary=summarizeGoalProgress(entries.map(entry=>entry.score));
+    const remaining=entries.filter(entry=>!excludeIds.has(entry.g.id));
     const groups=new Map();
-    for(const entry of entries){
+    for(const entry of remaining){
       const name=entry.g.category;
       if(!groups.has(name)) groups.set(name,[]);
       groups.get(name).push(entry);
@@ -202,13 +209,16 @@ export function mountGoals({root,workouts=[]}){
     const head=element('div','goal-overall-head');
     head.append(element('h3','','Overall progress'),element('strong','goal-overall-value',label));
     overall.append(head,element('p','goal-overall-count',summary.count+' of '+entries.length+' goals scored · Unmeasured goals excluded'));
+    if(excludeIds.size){
+      const link=element('a','', 'View exercise targets in Progress'); link.href='#progres'; overall.append(link);
+    }
     if(summary.count){
       const bar=element('progress','goal-track');bar.max=100;bar.value=summary.value;bar.setAttribute('aria-label','Overall progress: '+label);overall.append(bar);
     }
     categories.replaceChildren(...[...groups].map(([name,list])=>new Option(name+' ('+list.length+')',name)));
     function renderCategory(){
       const resultsInCategory=groups.get(categories.value)??[];
-      counts.textContent='Showing '+resultsInCategory.length+' of '+entries.length+' goals';
+      counts.textContent='Showing '+resultsInCategory.length+' of '+remaining.length+' other goals';
       const section=element('section','goal-group');
       section.append(element('h3','',categories.value));
       const grid=element('div','goal-grid');
@@ -217,8 +227,7 @@ export function mountGoals({root,workouts=[]}){
     categories.addEventListener('change',renderCategory);renderCategory();
     filter.hidden=overall.hidden=method.hidden=false;status.hidden=true;
   }
-  fetch(new URL('./published-goals.json',import.meta.url),{credentials:'omit'})
-    .then(response=>{if(!response.ok) throw Error('Goals unavailable');return response.json();})
-    .then(payload=>show(normalizeGoals(payload)))
+  (published ? Promise.resolve(published) : loadPublishedGoals())
+    .then(show)
     .catch(()=>{status.textContent='Training targets could not be loaded. Reload to try again.';});
 }

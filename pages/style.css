@@ -151,3 +151,9 @@ body.arcade{--bg:#f2eadc;--paper:#fffaf0;--ink:#262139;--muted:#5d546c;--line:#3
 @media(max-width:830px){.arcade .charts{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:430px){.arcade .rail .logo span{display:none}.arcade .rail .logo{font-size:.81rem}.arcade .rail nav a{font-size:.66rem;padding:7px 4px}}
 @media(max-width:350px){.arcade .chart-data table{font-size:.74rem}.arcade .chart-data th,.arcade .chart-data td{padding:5px 3px}}
+
+.arcade .chart-controls.goal-chart-controls{grid-template-columns:minmax(0,195px);margin-bottom:10px}
+.arcade .chart-controls [hidden]{display:none!important}
+.arcade .chart-goal-stats small{color:var(--muted);font-weight:650;line-height:1.35;margin-top:3px}
+.arcade .chart-goal-stats dd{overflow-wrap:anywhere}
+.arcade .chart-goal-stats{font-variant-numeric:tabular-nums}
