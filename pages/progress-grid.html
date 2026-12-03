@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light">
+  <title>Progress Grid Preview | Gym Log</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./progress-grid.css?v=1">
+  <script type="module" src="./progress-grid.js?v=1"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-inner wrap">
+      <a class="brand" href="./#progres"><span class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 12h3m14 0h3M8 12h8M5 7h3v10H5zM16 7h3v10h-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        </span> GYM LOG</a>
+      <span class="preview">LAYOUT PREVIEW</span>
+      <a class="back" href="./#progres">← Dashboard</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="title">
+      <div><h1>Progress grid</h1><p>Best sets and targets, grouped by exercise.</p></div>
+      <p id="snapshot"></p>
+    </header>
+    <section class="board" aria-label="Exercise progress">
+      <div class="controls">
+        <label>Find an exercise<input id="search" type="search" placeholder="e.g. hip abduction" autocomplete="off"></label>
+        <label>Group<select id="group"><option value="">All groups</option></select></label>
+        <label>Status<select id="status-filter">
+          <option value="">Any status</option>
+          <option value="progress">In progress</option>
+          <option value="met">Target met</option>
+          <option value="unqualified">Logged, not scored</option>
+          <option value="unlogged">Not yet logged</option>
+          <option value="no-target">No target</option>
+        </select></label>
+        <label>Sort<select id="sort"><option value="name">Exercise name</option><option value="closest">Closest to target</option><option value="furthest">Furthest from target</option></select></label>
+      </div>
+      <div class="board-info">
+        <p id="count" role="status">Loading exercise progress…</p>
+        <div class="legend" aria-label="Shading guide">
+          <span><i class="partial"></i>Partial progress</span>
+          <span><i class="met"></i>Target met</span>
+          <span><i></i>Not scored</span>
+        </div>
+      </div>
+      <div id="grid"></div>
+      <p class="method">Fill is based on the best set that meets the target’s rep, load, or distance requirements. Warm-ups don’t count. Unscored tiles are not 0%.</p>
+    </section>
+  </main>
+</body>
+</html>
