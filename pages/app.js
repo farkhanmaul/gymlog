@@ -46,6 +46,18 @@ function mountArcade(){
   header.querySelector('.logo')?.replaceWith(brand);
   nav.innerHTML='<a href="#progres">Dashboard</a><a href="./progress-grid.html" aria-label="Progress Grid"><span class="scan-nav-wide">Progress Grid</span><span class="scan-nav-short" aria-hidden="true">Grid</span></a><a class="compact-muscles-link" href="#anatomy">Muscles</a><a href="#log">History</a><a href="#measurements" aria-label="Measurements"><span class="scan-nav-wide">Measurements</span><span class="scan-nav-short" aria-hidden="true">Scans</span></a>';
   nav.setAttribute('aria-label','Gym Log navigation');
+  // Keep all six destinations visible at phone widths without a second row.
+  const compactNav=document.createElement('style');
+  compactNav.textContent=`@media(max-width:480px){
+    body.design-workspace .rail .compact-brand b,body.design-workspace .rail .goal-nav-link span{display:none}
+    body.design-workspace .rail .compact-brand .hud-insignia{display:grid;width:23px;height:23px}
+    body.design-workspace .rail nav{gap:1px}
+    body.design-workspace .rail nav a{padding-inline:4px;font-size:.66rem;min-height:34px}
+    body.design-workspace .rail .goal-nav-link{padding-inline:6px;min-height:34px}
+  }
+  @media(max-width:355px){body.design-workspace .rail .compact-brand{display:none}}
+  @media(max-width:319px){body.design-workspace .rail,body.design-workspace .rail nav{flex-wrap:wrap}}`;
+  document.head.append(compactNav);
   const goalsAction=document.createElement('a');
   goalsAction.className='goal-nav-link';
   goalsAction.href='#goals';
