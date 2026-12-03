@@ -7,8 +7,8 @@
   <meta name="color-scheme" content="light">
   <title>Progress Grid Preview | Gym Log</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./progress-grid.css?v=1">
-  <script type="module" src="./progress-grid.js?v=1"></script>
+  <link rel="stylesheet" href="./progress-grid.css?v=2">
+  <script type="module" src="./progress-grid.js?v=2"></script>
 </head>
 <body>
   <header class="bar">
@@ -16,20 +16,20 @@
       <a class="brand" href="./#progres"><span class="brand-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 12h3m14 0h3M8 12h8M5 7h3v10H5zM16 7h3v10h-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
         </span> GYM LOG</a>
-      <span class="preview">LAYOUT PREVIEW</span>
+      <span class="preview">PROGRESS GRID</span>
+      <span id="snapshot"></span>
       <a class="back" href="./#progres">← Dashboard</a>
     </div>
   </header>
   <main class="wrap">
-    <header class="title">
-      <div><h1>Progress grid</h1><p>Best sets and targets, grouped by exercise.</p></div>
-      <p id="snapshot"></p>
-    </header>
+    <h1 class="sr-only">Progress grid</h1>
     <section class="board" aria-label="Exercise progress">
       <div class="controls">
-        <label>Find an exercise<input id="search" type="search" placeholder="e.g. hip abduction" autocomplete="off"></label>
-        <label>Group<select id="group"><option value="">All groups</option></select></label>
-        <label>Status<select id="status-filter">
+        <input id="search" type="search" aria-label="Find an exercise" placeholder="Find an exercise…" autocomplete="off">
+        <button type="button" id="filter-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
+        <div id="filters" class="filters">
+        <label><span class="sr-only">Group</span><select id="group"><option value="">All groups</option></select></label>
+        <label><span class="sr-only">Status</span><select id="status-filter">
           <option value="">Any status</option>
           <option value="progress">In progress</option>
           <option value="met">Target met</option>
@@ -37,19 +37,24 @@
           <option value="unlogged">Not yet logged</option>
           <option value="no-target">No target</option>
         </select></label>
-        <label>Sort<select id="sort"><option value="name">Exercise name</option><option value="closest">Closest to target</option><option value="furthest">Furthest from target</option></select></label>
-      </div>
-      <div class="board-info">
-        <p id="count" role="status">Loading exercise progress…</p>
-        <div class="legend" aria-label="Shading guide">
-          <span><i class="partial"></i>Partial progress</span>
-          <span><i class="met"></i>Target met</span>
-          <span><i></i>Not scored</span>
+        <label><span class="sr-only">Sort</span><select id="sort"><option value="name">Name A–Z</option><option value="closest">Closest to target</option><option value="furthest">Furthest from target</option></select></label>
         </div>
       </div>
       <div id="grid"></div>
-      <p class="method">Fill is based on the best set that meets the target’s rep, load, or distance requirements. Warm-ups don’t count. Unscored tiles are not 0%.</p>
+      <footer class="board-info">
+        <p id="count" role="status">Loading exercise progress…</p>
+        <div class="view-controls">
+          <button id="scoring-help" type="button">Scoring</button>
+          <label><span class="sr-only">Grid view</span><select id="view-mode"><option value="fit">Fit to screen</option><option value="all">Show all</option></select></label>
+          <label id="page-control" hidden><span class="sr-only">Grid page</span><select id="grid-page"></select></label>
+        </div>
+      </footer>
     </section>
+    <dialog id="grid-dialog" aria-labelledby="detail-title">
+      <form method="dialog"><button aria-label="Close details" autofocus>Close</button></form>
+      <h2 id="detail-title"></h2>
+      <div id="detail-content"></div>
+    </dialog>
   </main>
 </body>
 </html>

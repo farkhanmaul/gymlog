@@ -77,21 +77,47 @@ function resultText(row) {
     (r.reps ? ' × '+format(r.reps,'reps') : '');
 }
 
-function renderTile(row) {
+export function paginateGroups(groups,cols,budget,{tile,heading,gap}) {
+  const pages = [[]];
+  let left = budget;
+  for (const group of groups) {
+    let index = 0;
+    while (index < group.matches.length) {
+      if (left < heading + tile && pages.at(-1).length) {
+        pages.push([]);
+        left = budget;
+      }
+      const rows = Math.max(1,Math.floor((left-heading+gap)/(tile+gap)));
+      const matches = group.matches.slice(index,index+rows*cols);
+      pages.at(-1).push({...group,matches,continued:index>0});
+      const actualRows = Math.ceil(matches.length/cols);
+      left -= heading + actualRows*tile + (actualRows-1)*gap;
+      index += matches.length;
+    }
+  }
+  return pages;
+}
+
+function renderTile(row,showDetail) {
   const tile = el('li',null,'tile');
   tile.dataset.state = row.state;
   if (finite(row.score)) tile.style.setProperty('--fill-width',row.score+'%');
   const head = el('div',null,'tile-head');
   const label = row.state === 'met' ? 'Met · 100%' : row.state === 'progress' ? row.scoreLabel :
     row.state === 'unqualified' ? 'Not scored' : row.state === 'unlogged' ? (row.logged ? 'No usable set' : 'Not logged') : states[row.state];
-  head.append(el('h3',row.label),el('span',label,'score'));
+  head.append(el('span',row.label,'tile-name'),el('span',label,'score'));
   const result = el('div',null,'result');
   const goal = row.goal;
   const target = goal?.targetText || (goal ?
     (goal.direction === 'decrease' ? (goal.strict ? '< ' : '≤ ') : '≥ ') + format(goal.target,goal.unit) : '');
   const protocol = goal?.targetOnly && goal.notes === 'Count only reps in a two-minute test.' ? ' in 2 min' : '';
   result.append(el('strong',resultText(row)),el('span',goal ? 'Target: '+target+protocol : 'No target set'));
-  tile.append(head,result);
+  const button = el('button');
+  button.type = 'button';
+  button.setAttribute('aria-haspopup','dialog');
+  button.append(head,result);
+  button.addEventListener('click',()=>showDetail(row,label,target+protocol));
+  tile.append(button);
   return tile;
 }
 
@@ -118,6 +144,38 @@ async function mount() {
     const total = tiles.filter(t=>t.group===id).length;
     if (total) group.add(new Option(label+' ('+total+')',id));
   }
+  const board = document.querySelector('.board'), toolbar = document.querySelector('.controls');
+  const view = document.getElementById('view-mode'), pager = document.getElementById('grid-page'),
+    pageControl = document.getElementById('page-control'), filterToggle = document.getElementById('filter-toggle');
+  const dialog = document.getElementById('grid-dialog'), detailTitle = document.getElementById('detail-title'),
+    detailContent = document.getElementById('detail-content');
+  let currentPage = 0;
+  function showDetail(row,label,target) {
+    detailTitle.textContent = row.label;
+    detailContent.replaceChildren(
+      el('p','Best recorded result: '+resultText(row)),
+      el('p',row.goal ? 'Target: '+target : 'No target set'),
+      el('p',label),
+      ...[row.goal?.notes].filter(Boolean).map(notes=>el('p',notes))
+    );
+    if (row.state==='unqualified') detailContent.append(el('p','The recorded result does not meet the target’s set requirements.'));
+    if (finite(row.score)) detailContent.firstChild.textContent = 'Best qualifying result: '+resultText(row);
+    dialog.showModal();
+  }
+  document.getElementById('scoring-help').addEventListener('click',()=>{
+    detailTitle.textContent = 'How scoring works';
+    detailContent.replaceChildren(
+      el('p','Blue fill shows percent of target from your best qualifying set. Full green means the target is met.'),
+      el('p','A set must meet the target’s rep, load, or distance requirements. Warm-ups don’t count.'),
+      el('p','A tile with no fill is not scored, not necessarily 0%. Tap any tile for its full result and target.')
+    );
+    dialog.showModal();
+  });
+  filterToggle.addEventListener('click',()=>{
+    const open = filterToggle.getAttribute('aria-expanded')!=='true';
+    filterToggle.setAttribute('aria-expanded',String(open));
+    toolbar.dataset.open = String(open);
+  });
   function redraw() {
     const words = key(search.value).split(' ').filter(Boolean);
     const selected = tiles.filter(t=>(!group.value || group.value===t.group) &&
@@ -129,25 +187,55 @@ async function mount() {
       }
       return a.label.localeCompare(b.label);
     });
-    count.textContent = selected.length === tiles.length ?
-      tiles.length+' exercises · '+loggedCount+' logged · '+(tiles.length-loggedCount)+' target only' :
-      selected.length+' of '+tiles.length+' exercises';
+    const groups = Object.entries(groupNames).map(([id,label])=>({
+      id,label,matches:selected.filter(t=>t.group===id)
+    })).filter(g=>g.matches.length);
+    const all = view.value==='all';
+    board.dataset.showAll = String(all);
+    const style=getComputedStyle(board), gridStyle=getComputedStyle(grid);
+    const measure=name=>parseFloat(style.getPropertyValue(name));
+    const gap=measure('--tile-gap'), width=grid.clientWidth-parseFloat(gridStyle.paddingLeft)-parseFloat(gridStyle.paddingRight);
+    const cols=Math.max(1,Math.floor((width+gap)/(measure('--tile-min')+gap)));
+    grid.style.setProperty('--cols',cols);
+    const budget=grid.clientHeight-parseFloat(gridStyle.paddingBottom);
+    const pages=all ? [groups] : paginateGroups(groups,cols,budget,{gap,tile:measure('--tile-h'),heading:measure('--heading-h')});
+    currentPage=Math.min(currentPage,pages.length-1);
+    const current=pages[currentPage], before=pages.slice(0,currentPage).flat().reduce((n,g)=>n+g.matches.length,0);
+    const shown=current.reduce((n,g)=>n+g.matches.length,0);
+    const range=pages.length>1 ? (before+1)+'–'+(before+shown)+' of ' : '';
+    count.textContent=range+selected.length+' exercises'+(selected.length!==tiles.length?' · '+tiles.length+' total':all?' · '+loggedCount+' logged':'');
+    pageControl.hidden=pages.length<2;
+    if(pager.options.length!==pages.length) pager.replaceChildren(...pages.map((_,i)=>new Option('Page '+(i+1)+' of '+pages.length,String(i))));
+    pager.value=String(currentPage);
     const sections = document.createDocumentFragment();
-    for (const [id,label] of Object.entries(groupNames)) {
-      const matches = selected.filter(t=>t.group===id);
-      if (!matches.length) continue;
+    for (const {id,label,matches,continued} of current) {
       const section = el('section');
-      const heading = el('div',null,'group-head'), title = el('h2',label);
-      title.id = 'training-'+id; section.setAttribute('aria-labelledby',title.id);
+      const heading = el('div',null,'group-head'), title = el('h2',label+(continued?' · continued':''));
+      title.id = 'training-'+id;
+      section.setAttribute('aria-labelledby',title.id);
       heading.append(title,el('span',String(matches.length)));
       const list = el('ul',null,'tiles');
-      list.append(...matches.map(renderTile)); section.append(heading,list); sections.append(section);
+      list.append(...matches.map(t=>renderTile(t,showDetail)));
+      section.append(heading,list);
+      sections.append(section);
     }
     if (!selected.length) sections.append(el('p','No exercises match these filters.','empty'));
     grid.replaceChildren(sections);
   }
-  search.addEventListener('input',redraw);
-  for (const control of [group,state,sort]) control.addEventListener('change',redraw);
+  const reset=()=>{ currentPage=0; redraw(); };
+  search.addEventListener('input',reset);
+  for (const control of [group,state,sort,view]) control.addEventListener('change',reset);
+  pager.addEventListener('change',()=>{currentPage=Number(pager.value); redraw();});
+  const observer=new ResizeObserver(entries=>{
+    // Ignore grid height changes in Show all mode, which are caused by its own content.
+    for (const {contentRect} of entries) {
+      const size=contentRect.width+'x'+(view.value==='all'?'all':contentRect.height);
+      if (size===grid.dataset.size) continue;
+      grid.dataset.size=size;
+      if (!dialog.open) redraw();
+    }
+  });
+  observer.observe(grid);
   redraw();
 }
 

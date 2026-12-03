@@ -50,3 +50,63 @@ input::placeholder{color:#657584}
 .method{border-top:1px solid var(--border);padding:9px 13px;color:var(--muted);font-size:11px}
 @media(max-width:740px){.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:repeat(auto-fill,minmax(151px,1fr))}}
 @media(max-width:430px){.wrap{width:calc(100% - 16px)}.bar-inner{gap:6px}.preview{font-size:9px;padding:3px 4px}.back{font-size:11px}.controls,.board-info,.method{padding-inline:8px}.controls label:first-child{grid-column:1/-1}.controls label:last-child{grid-column:1/-1}#grid{padding-inline:8px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{padding:6px}.tile-head{flex-wrap:wrap}.score{line-height:1.2}.result{display:grid}}
+
+/* Single-screen preview: a fixed-height grid region, no nested scrolling. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+.bar-inner{min-height:40px}
+main.wrap{height:calc(100dvh - 41px);min-height:252px;padding-block:7px 8px}
+.board{height:100%;margin:0;display:flex;flex-direction:column;--tile-h:65px;--tile-min:155px;--tile-gap:5px;--heading-h:24px}
+.board[data-show-all=true]{height:auto;margin-bottom:8px}
+#snapshot{margin-left:auto}
+.back{margin-inline-start:0}
+.controls{display:flex;align-items:center;gap:6px;padding:5px 8px}
+.controls #search{flex:1;min-width:100px;max-width:310px}
+.filters{display:flex;gap:6px}
+.filters label{width:133px}
+.controls input,.controls select,.view-controls select,button{min-height:32px}
+.controls label,.view-controls label{font-size:12px}
+button{font:inherit;font-size:12px;color:var(--ink);background:#fff;border:1px solid #b9c8d7;border-radius:4px;padding:3px 8px;cursor:pointer}
+#filter-toggle{display:none}
+#grid{flex:1 1 0;min-height:0;padding:0 8px 4px}
+.board[data-show-all=true] #grid{flex:0 1 auto}
+.board-info{margin-top:auto;border-top:1px solid var(--border);border-bottom:0;border-radius:0 0 8px 8px;padding:4px 8px;gap:4px 10px}
+.view-controls{display:flex;gap:5px;align-items:center;margin-left:auto}
+.view-controls select,.view-controls button{width:auto;padding-block:3px;font-size:11px}
+.group-head{height:var(--heading-h);padding:0;gap:5px}
+.group-head h2{font-size:12px}
+.tiles{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));grid-auto-rows:var(--tile-h);gap:var(--tile-gap)}
+.tile{padding:0;display:block;overflow:hidden}
+.tile button{display:flex;flex-direction:column;gap:1px;padding:4px 5px;width:100%;height:100%;text-align:left;background:none;border:0;border-radius:0;min-height:0;color:inherit}
+.tile button:hover{box-shadow:inset 0 0 0 1px #7399c0}
+.tile button:focus-visible{outline-offset:-2px}
+.tile-head{width:100%;display:flex;flex-wrap:nowrap;gap:4px}
+.tile-name{font-size:11.5px;line-height:1.13;font-weight:670;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.score{font-size:9.5px;line-height:1.2}
+[data-state]:not([data-state=met],[data-state=progress]) .score{font-size:9px}
+.result{display:flex;flex-direction:column;align-items:start;gap:1px;width:100%;line-height:1.15}
+.result strong{font-size:12.5px}
+.result span{display:block;width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:10px}
+dialog{width:min(92%,400px);border:1px solid var(--border);border-radius:8px;color:var(--ink);padding:16px;background:#fff}
+dialog::backdrop{background:#17243766}
+dialog form{display:flex;justify-content:flex-end;margin-bottom:6px}
+dialog h2{font-size:19px;margin-bottom:8px}
+#detail-content p{font-size:13px;line-height:1.5;margin:4px 0}
+@media(max-width:700px){
+  main.wrap{width:calc(100% - 16px)}
+  .board{--tile-h:66px;--tile-min:130px}
+  #snapshot{display:none}
+  .back{margin-inline-start:auto}
+  .controls{flex-wrap:wrap}
+  .controls #search{max-width:none}
+  #filter-toggle{display:block}
+  .filters{display:none;width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .filters label{width:auto}
+  .controls[data-open=true] .filters{display:grid}
+  .controls input,.controls select,.view-controls select,button{min-height:40px}
+  .tile-head{flex-wrap:nowrap}
+}
+@media(max-width:350px){
+  .score{font-size:9px}
+  .view-controls{margin-left:0}
+}

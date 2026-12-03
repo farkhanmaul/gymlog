@@ -7,7 +7,7 @@ const moduleUrl = code => 'data:text/javascript;base64,' + Buffer.from(code).toS
 const core = moduleUrl(read('workout-core.js'));
 const goals = moduleUrl(read('goals.js').replace('./workout-core.js?v=1', core));
 const {normalizeGoals} = await import(goals);
-const {buildTiles} = await import(moduleUrl(read('progress-grid.js')
+const {buildTiles,paginateGroups} = await import(moduleUrl(read('progress-grid.js')
   .replace('./workout-core.js?v=1', core)
   .replace('./goals.js?v=evolt-linked1', goals)
   .replace('./exercise-browser.js?v=detail1', moduleUrl(read('exercise-browser.js')))
@@ -42,4 +42,19 @@ test('fills halfway from a qualifying set, fully at the target, and not from a w
   const {tiles} = buildTiles({workouts:[{date:'2026-01-01',title:'Test',min:1,ex}]},normalizeGoals({version:1,goals}));
   assert.deepEqual(tiles.map(t=>[t.score,t.state,t.reading?.value]),
     [[50,'progress',10],[100,'met',20],[null,'unlogged',undefined]]);
+});
+
+test('screen pages preserve grouping and order without losing or duplicating an exercise',()=>{
+  const groups = [
+    {id:'chest',matches:[1,2,3,4,5,6,7]},
+    {id:'back',matches:[8,9,10,11,12,13,14,15,16]}
+  ];
+  const pages = paginateGroups(groups,3,176,{heading:22,tile:66,gap:5});
+  assert.deepEqual(pages.map(p=>p.flatMap(g=>g.matches)),[
+    [1,2,3,4,5,6],[7,8,9,10],[11,12,13,14,15,16]
+  ]);
+  assert.deepEqual(pages.flat().map(g=>[g.id,g.continued]),[
+    ['chest',false],['chest',true],['back',false],['back',true]
+  ]);
+  assert.deepEqual(paginateGroups([],2,170,{heading:22,tile:66,gap:5}),[[]]);
 });
