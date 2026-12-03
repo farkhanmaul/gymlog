@@ -44,7 +44,7 @@ function mountArcade(){
   brand.className='compact-brand';
   brand.innerHTML='<a href="#progres" aria-label="Gym Log dashboard"><span aria-hidden="true" class="hud-insignia"><svg viewBox="0 0 24 24" focusable="false"><path d="M2 12h3m14 0h3M8 12h8M5 7h3v10H5zM16 7h3v10h-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><b>GYM LOG</b><small>TRAINING WORKSPACE</small></a>';
   header.querySelector('.logo')?.replaceWith(brand);
-  nav.innerHTML='<a href="#progres">Dashboard</a><a class="compact-muscles-link" href="#anatomy">Muscles</a><a href="#log">History</a><a href="#measurements" aria-label="Measurements"><span class="scan-nav-wide">Measurements</span><span class="scan-nav-short" aria-hidden="true">Scans</span></a>';
+  nav.innerHTML='<a href="#progres">Dashboard</a><a href="./progress-grid.html" aria-label="Progress Grid"><span class="scan-nav-wide">Progress Grid</span><span class="scan-nav-short" aria-hidden="true">Grid</span></a><a class="compact-muscles-link" href="#anatomy">Muscles</a><a href="#log">History</a><a href="#measurements" aria-label="Measurements"><span class="scan-nav-wide">Measurements</span><span class="scan-nav-short" aria-hidden="true">Scans</span></a>';
   nav.setAttribute('aria-label','Gym Log navigation');
   const goalsAction=document.createElement('a');
   goalsAction.className='goal-nav-link';
